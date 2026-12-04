@@ -13,7 +13,8 @@ RUN mvn dependency:go-offline -B
 COPY src ./src
 
 # Build the application
-RUN mvn clean package -DskipTests
+# Roda os testes no build: se login/JWT quebrarem, a imagem não é gerada
+RUN mvn clean package -B
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine
