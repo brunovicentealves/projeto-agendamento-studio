@@ -27,3 +27,25 @@ body {
 .card {
   border-radius: 1rem;
 }
+/* Botões no roxo da marca (o Bootstrap compila os botões com o azul padrão) */
+.btn-primary {
+  --bs-btn-bg: #8b5cf6;
+  --bs-btn-border-color: #8b5cf6;
+  --bs-btn-hover-bg: #7c3aed;
+  --bs-btn-hover-border-color: #7c3aed;
+  --bs-btn-active-bg: #6d28d9;
+  --bs-btn-active-border-color: #6d28d9;
+  --bs-btn-disabled-bg: #c4b5fd;
+  --bs-btn-disabled-border-color: #c4b5fd;
+  --bs-btn-focus-shadow-rgb: 139, 92, 246;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #7c3aed;
+  --bs-btn-border-color: #8b5cf6;
+  --bs-btn-hover-bg: #8b5cf6;
+  --bs-btn-hover-border-color: #8b5cf6;
+  --bs-btn-active-bg: #7c3aed;
+  --bs-btn-active-border-color: #7c3aed;
+  --bs-btn-focus-shadow-rgb: 139, 92, 246;
+}
