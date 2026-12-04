@@ -1,41 +1,82 @@
 package com.example.auth.controller;
 
-import com.example.auth.dto.AuthResponse;
+import com.example.auth.exception.ErroResponse;
+import com.example.auth.exception.TokenInvalidoException;
+import com.example.auth.exception.UsuarioJaCadastradoException;
+import io.jsonwebtoken.JwtException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Converte as exceções em respostas JSON com o status HTTP certo e uma mensagem
+ * que o front pode mostrar (campo "mensagem").
+ */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /**
-     * Usuário autenticado sem permissão (ex.: ROLE_USER em endpoint de ADMIN).
-     * Sem este handler, o de RuntimeException respondia 400 no lugar de 403.
-     */
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("error", "Acesso negado: você não tem permissão para este recurso"));
-    }
-
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<AuthResponse> handleRuntimeException(RuntimeException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(AuthResponse.builder().build());
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
-        );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+    public ResponseEntity<ErroResponse> handleValidacao(MethodArgumentNotValidException ex) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(erro -> campos.putIfAbsent(erro.getField(), erro.getDefaultMessage()));
+        return resposta(HttpStatus.BAD_REQUEST, ErroResponse.of(400, "Dados inválidos", campos));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErroResponse> handleCorpoInvalido(HttpMessageNotReadableException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido. Confira o JSON enviado.");
+    }
+
+    @ExceptionHandler(UsuarioJaCadastradoException.class)
+    public ResponseEntity<ErroResponse> handleUsuarioJaCadastrado(UsuarioJaCadastradoException ex) {
+        return resposta(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** Senha errada ou usuário inexistente no login. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErroResponse> handleCredenciaisInvalidas(AuthenticationException ex) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Usuário ou senha inválidos");
+    }
+
+    @ExceptionHandler({TokenInvalidoException.class, JwtException.class})
+    public ResponseEntity<ErroResponse> handleTokenInvalido(RuntimeException ex) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Token inválido ou expirado");
+    }
+
+    /** Autenticado, mas sem o perfil exigido (ex.: ROLE_USER em endpoint de ADMIN). */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErroResponse> handleAccessDenied(AccessDeniedException ex) {
+        return resposta(HttpStatus.FORBIDDEN, "Acesso negado: você não tem permissão para este recurso");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErroResponse> handleInesperado(Exception ex) {
+        // Erros do próprio Spring (404, 405, header obrigatório ausente...) mantêm o status original
+        if (ex instanceof ErrorResponse erroSpring) {
+            HttpStatus status = HttpStatus.valueOf(erroSpring.getStatusCode().value());
+            return resposta(status, erroSpring.getBody().getDetail());
+        }
+        log.error("Erro inesperado na API de autenticação", ex);
+        return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno ao processar a requisição. Tente novamente.");
+    }
+
+    private static ResponseEntity<ErroResponse> resposta(HttpStatus status, String mensagem) {
+        return resposta(status, ErroResponse.of(status.value(), mensagem));
+    }
+
+    private static ResponseEntity<ErroResponse> resposta(HttpStatus status, ErroResponse corpo) {
+        return ResponseEntity.status(status).body(corpo);
     }
 }

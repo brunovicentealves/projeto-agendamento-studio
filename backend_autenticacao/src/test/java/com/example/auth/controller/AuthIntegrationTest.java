@@ -42,19 +42,29 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void loginComSenhaErradaEhRecusado() throws Exception {
+    void loginComSenhaErradaDevolve401ComMensagem() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"errada\"}"))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Usuário ou senha inválidos"))
                 .andExpect(jsonPath("$.accessToken").doesNotExist());
+    }
+
+    @Test
+    void loginDeUsuarioInexistenteDevolve401() throws Exception {
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"ninguem\",\"password\":\"qualquer\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Usuário ou senha inválidos"));
     }
 
     @Test
     void loginSemCamposDevolve400ComMensagens() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.username").value("Username is required"))
-                .andExpect(jsonPath("$.password").value("Password is required"));
+                .andExpect(jsonPath("$.mensagem").value("Dados inválidos"))
+                .andExpect(jsonPath("$.campos.username").value("Informe o nome de usuário"))
+                .andExpect(jsonPath("$.campos.password").value("Informe a senha"));
     }
 
     // ---------- cadastro de usuário ----------
@@ -76,10 +86,19 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void registerComUsernameRepetidoEhRecusado() throws Exception {
+    void registerComUsernameRepetidoDevolve409ComMensagem() throws Exception {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json("admin", "novo_admin@email.com", "senha123")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Este nome de usuário já está em uso"));
+    }
+
+    @Test
+    void registerComEmailRepetidoDevolve409ComMensagem() throws Exception {
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("outro_nome", "admin@example.com", "senha123")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Este e-mail já está cadastrado"));
     }
 
     @Test
@@ -87,9 +106,9 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json("ab", "email-invalido", "123")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.username").value("Username must be between 3 and 50 characters"))
-                .andExpect(jsonPath("$.email").value("Email should be valid"))
-                .andExpect(jsonPath("$.password").value("Password must be between 6 and 100 characters"));
+                .andExpect(jsonPath("$.campos.username").value("O nome de usuário deve ter entre 3 e 50 caracteres"))
+                .andExpect(jsonPath("$.campos.email").value("E-mail inválido"))
+                .andExpect(jsonPath("$.campos.password").value("A senha deve ter entre 6 e 100 caracteres"));
     }
 
     // ---------- acesso com token ----------
@@ -100,9 +119,23 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void endpointProtegidoSemTokenEhNegado() throws Exception {
-        mockMvc.perform(get("/api/user")).andExpect(status().is4xxClientError());
-        mockMvc.perform(get("/api/auth/me")).andExpect(status().is4xxClientError());
+    void endpointProtegidoSemTokenDevolve401() throws Exception {
+        mockMvc.perform(get("/api/user"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Token ausente, inválido ou expirado"));
+    }
+
+    @Test
+    void tokenMalFormadoDevolve401EmVezDeErroInterno() throws Exception {
+        mockMvc.perform(get("/api/user").header(HttpHeaders.AUTHORIZATION, "Bearer isso-nao-e-um-jwt"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenDeOutraAssinaturaDevolve401() throws Exception {
+        String tokenFalso = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.assinatura-falsa-qualquer";
+        mockMvc.perform(get("/api/admin").header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFalso))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -121,7 +154,8 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.username").value("user"));
 
         mockMvc.perform(get("/api/admin").header(HttpHeaders.AUTHORIZATION, token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.mensagem").value("Acesso negado: você não tem permissão para este recurso"));
     }
 
     @Test
@@ -139,6 +173,19 @@ class AuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.username").value("user"));
+    }
+
+    @Test
+    void refreshInvalidoDevolve401() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Token inválido ou expirado"));
+    }
+
+    @Test
+    void refreshSemHeaderNaoViraErroInterno() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().is4xxClientError());
     }
 
     // ---------- apoio ----------

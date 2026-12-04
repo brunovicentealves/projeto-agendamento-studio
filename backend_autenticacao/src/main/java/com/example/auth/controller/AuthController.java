@@ -1,5 +1,6 @@
 package com.example.auth.controller;
 
+import com.example.auth.exception.TokenInvalidoException;
 import com.example.auth.dto.AuthRequest;
 import com.example.auth.dto.AuthResponse;
 import com.example.auth.dto.LoginRequest;
@@ -84,7 +85,7 @@ public class AuthController {
             @Parameter(description = "Refresh token no formato Bearer", example = "Bearer eyJhbGciOiJIUzI1NiJ9...")
             @RequestHeader("Authorization") String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            throw new RuntimeException("Invalid Authorization header");
+            throw new TokenInvalidoException("Envie o refresh token no header Authorization: Bearer <token>");
         }
         String refreshToken = authHeader.substring(7);
         return ResponseEntity.ok(authService.refreshToken(refreshToken));

@@ -5,12 +5,14 @@ import com.example.auth.dto.AuthResponse;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
+import com.example.auth.exception.TokenInvalidoException;
+import com.example.auth.exception.UsuarioJaCadastradoException;
 import com.example.auth.repository.UserRepository;
 import com.example.auth.security.JwtService;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,10 +27,10 @@ public class AuthService {
 
     public AuthResponse register(AuthRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username already exists");
+            throw new UsuarioJaCadastradoException("Este nome de usuário já está em uso");
         }
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new UsuarioJaCadastradoException("Este e-mail já está cadastrado");
         }
 
         User user = User.builder()
@@ -58,15 +60,19 @@ public class AuthService {
     }
 
     public AuthResponse refreshToken(String refreshToken) {
-        String username = jwtService.extractUsername(refreshToken);
-        UserDetails userDetails = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            String username = jwtService.extractUsername(refreshToken);
+            User user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new TokenInvalidoException("Usuário do token não existe mais"));
 
-        if (!jwtService.isTokenValid(refreshToken, userDetails)) {
-            throw new RuntimeException("Invalid refresh token");
+            if (!jwtService.isTokenValid(refreshToken, user)) {
+                throw new TokenInvalidoException("Refresh token inválido");
+            }
+            return buildAuthResponse(user);
+        } catch (JwtException | IllegalArgumentException ex) {
+            // assinatura errada, expirado ou mal formado
+            throw new TokenInvalidoException("Refresh token inválido ou expirado");
         }
-
-        return buildAuthResponse((User) userDetails);
     }
 
     private AuthResponse buildAuthResponse(User user) {

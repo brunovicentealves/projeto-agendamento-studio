@@ -5,6 +5,8 @@ import com.example.auth.dto.AuthResponse;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
+import com.example.auth.exception.TokenInvalidoException;
+import com.example.auth.exception.UsuarioJaCadastradoException;
 import com.example.auth.repository.UserRepository;
 import com.example.auth.security.JwtService;
 import org.junit.jupiter.api.Test;
@@ -71,7 +73,8 @@ class AuthServiceTest {
         when(userRepository.existsByUsername("maria")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(new AuthRequest("maria", "outro@email.com", "senha123")))
-                .hasMessage("Username already exists");
+                .isInstanceOf(UsuarioJaCadastradoException.class)
+                .hasMessage("Este nome de usuário já está em uso");
         verify(userRepository, never()).save(any());
     }
 
@@ -81,7 +84,8 @@ class AuthServiceTest {
         when(userRepository.existsByEmail("maria@email.com")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(new AuthRequest("maria", "maria@email.com", "senha123")))
-                .hasMessage("Email already exists");
+                .isInstanceOf(UsuarioJaCadastradoException.class)
+                .hasMessage("Este e-mail já está cadastrado");
         verify(userRepository, never()).save(any());
     }
 
@@ -131,6 +135,24 @@ class AuthServiceTest {
         when(jwtService.isTokenValid("refresh-ruim", maria)).thenReturn(false);
 
         assertThatThrownBy(() -> authService.refreshToken("refresh-ruim"))
-                .hasMessage("Invalid refresh token");
+                .isInstanceOf(TokenInvalidoException.class);
+    }
+
+    @Test
+    void refreshExpiradoOuMalFormadoViraTokenInvalido() {
+        when(jwtService.extractUsername("lixo")).thenThrow(new io.jsonwebtoken.MalformedJwtException("mal formado"));
+
+        assertThatThrownBy(() -> authService.refreshToken("lixo"))
+                .isInstanceOf(TokenInvalidoException.class)
+                .hasMessage("Refresh token inválido ou expirado");
+    }
+
+    @Test
+    void refreshDeUsuarioQueNaoExisteMaisEhRecusado() {
+        when(jwtService.extractUsername("refresh-orfao")).thenReturn("apagado");
+        when(userRepository.findByUsername("apagado")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.refreshToken("refresh-orfao"))
+                .isInstanceOf(TokenInvalidoException.class);
     }
 }

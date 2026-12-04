@@ -85,7 +85,8 @@ export class RegisterComponent {
         setTimeout(() => this.router.navigate(['/login']), 1500);
       },
       error: (err) => {
-        this.error.set(err.error?.message || 'Erro ao cadastrar usuário. Tente novamente.');
+        // Mensagem da API (ex.: "Este e-mail já está cadastrado"); sem ela, usa a genérica
+        this.error.set(err.error?.mensagem || 'Erro ao cadastrar usuário. Tente novamente.');
       }
     });
   }
