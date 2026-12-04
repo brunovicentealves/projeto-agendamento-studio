@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { Router } from '@angular/router';
@@ -47,8 +47,8 @@ import { Router } from '@angular/router';
                 Cadastrar
               </button>
 
-              <div *ngIf="success" class="alert alert-success mt-3 text-center small border-0 py-2">{{success}}</div>
-              <div *ngIf="error" class="alert alert-danger mt-3 text-center small border-0 py-2">{{error}}</div>
+              <div *ngIf="success()" class="alert alert-success mt-3 text-center small border-0 py-2">{{ success() }}</div>
+              <div *ngIf="error()" class="alert alert-danger mt-3 text-center small border-0 py-2">{{ error() }}</div>
             </form>
 
             <div class="mt-4 text-center">
@@ -65,8 +65,8 @@ import { Router } from '@angular/router';
 })
 export class RegisterComponent {
   registerForm: FormGroup;
-  success = '';
-  error = '';
+  readonly success = signal('');
+  readonly error = signal('');
 
   constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
     this.registerForm = this.fb.group({
@@ -77,15 +77,15 @@ export class RegisterComponent {
   }
 
   onSubmit() {
-    this.error = '';
-    this.success = '';
+    this.error.set('');
+    this.success.set('');
     this.auth.register(this.registerForm.value).subscribe({
       next: () => {
-        this.success = 'Cadastro realizado com sucesso! Redirecionando...';
+        this.success.set('Cadastro realizado com sucesso! Redirecionando...');
         setTimeout(() => this.router.navigate(['/login']), 1500);
       },
       error: (err) => {
-        this.error = err.error?.message || 'Erro ao cadastrar usuário. Tente novamente.';
+        this.error.set(err.error?.message || 'Erro ao cadastrar usuário. Tente novamente.');
       }
     });
   }

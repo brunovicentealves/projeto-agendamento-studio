@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { Router } from '@angular/router';
@@ -39,7 +39,7 @@ import { Router } from '@angular/router';
                 Entrar
               </button>
 
-              <div *ngIf="error" class="alert alert-danger mt-3 text-center small border-0 py-2">{{error}}</div>
+              <div *ngIf="error()" class="alert alert-danger mt-3 text-center small border-0 py-2">{{ error() }}</div>
             </form>
 
             <div class="mt-4 text-center">
@@ -56,7 +56,7 @@ import { Router } from '@angular/router';
 })
 export class LoginComponent {
   loginForm: FormGroup;
-  error = '';
+  readonly error = signal('');
 
   constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
     this.loginForm = this.fb.group({
@@ -66,11 +66,11 @@ export class LoginComponent {
   }
 
   onSubmit() {
-    this.error = '';
+    this.error.set('');
     this.auth.login(this.loginForm.value).subscribe({
       next: () => this.router.navigate(['/dashboard']),
       error: () => {
-        this.error = 'Usuário ou senha inválidos. Tente novamente.';
+        this.error.set('Usuário ou senha inválidos. Tente novamente.');
       }
     });
   }

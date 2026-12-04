@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { PessoaService } from '../../services/pessoa.service';
 import { Router } from '@angular/router';
@@ -93,8 +93,8 @@ import { Router } from '@angular/router';
                 </button>
               </div>
 
-              <div *ngIf="success" class="alert alert-success mt-3 text-center">{{success}}</div>
-              <div *ngIf="error" class="alert alert-danger mt-3 text-center">{{error}}</div>
+              <div *ngIf="success()" class="alert alert-success mt-3 text-center">{{ success() }}</div>
+              <div *ngIf="error()" class="alert alert-danger mt-3 text-center">{{ error() }}</div>
             </form>
           </div>
     </div>
@@ -102,8 +102,8 @@ import { Router } from '@angular/router';
 })
 export class CadastroPessoaComponent {
   form: FormGroup;
-  success = '';
-  error = '';
+  readonly success = signal('');
+  readonly error = signal('');
 
   constructor(private fb: FormBuilder, private pessoaService: PessoaService, private router: Router) {
     this.form = this.fb.group({
@@ -125,16 +125,16 @@ export class CadastroPessoaComponent {
   }
 
   onSubmit() {
-    this.success = '';
-    this.error = '';
+    this.success.set('');
+    this.error.set('');
     this.pessoaService.cadastrarPessoa(this.form.value).subscribe({
       next: () => {
-        this.success = 'Cliente cadastrado com sucesso!';
+        this.success.set('Cliente cadastrado com sucesso!');
         setTimeout(() => this.router.navigate(['/dashboard']), 1500);
       },
       error: (err) => {
         // Mostra a mensagem da API (ex.: CPF já cadastrado); se não vier, usa a genérica
-        this.error = err.error?.mensagem || 'Erro ao cadastrar. Verifique os dados e tente novamente.';
+        this.error.set(err.error?.mensagem || 'Erro ao cadastrar. Verifique os dados e tente novamente.');
       }
     });
   }
