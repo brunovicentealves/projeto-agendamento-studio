@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface PessoaRepository extends MongoRepository<Pessoa, String> {
+public interface PessoaRepository extends MongoRepository<Pessoa, String>, PessoaRepositoryCustom {
     Optional<Pessoa> findByEmail(String email);
     Optional<Pessoa> findByCpf(String cpf);
     boolean existsByEmail(String email);

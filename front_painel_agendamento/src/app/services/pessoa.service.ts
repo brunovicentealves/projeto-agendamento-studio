@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { Pessoa } from '../models/pessoa.model';
+import { PageResponse } from '../models/page-response.model';
 
 @Injectable({
   providedIn: 'root'
@@ -16,5 +18,16 @@ export class PessoaService {
 
   listarPessoas(): Observable<any[]> {
     return this.http.get<any[]>(this.apiUrl);
+  }
+
+  /** Busca paginada: o termo filtra por nome, e-mail, CPF, telefone ou cidade. */
+  buscarPessoas(termo: string, pagina: number, tamanho: number): Observable<PageResponse<Pessoa>> {
+    let params = new HttpParams()
+      .set('pagina', pagina)
+      .set('tamanho', tamanho);
+    if (termo) {
+      params = params.set('termo', termo);
+    }
+    return this.http.get<PageResponse<Pessoa>>(`${this.apiUrl}/busca`, { params });
   }
 }

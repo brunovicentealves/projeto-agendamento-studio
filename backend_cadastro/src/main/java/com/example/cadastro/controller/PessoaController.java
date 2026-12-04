@@ -1,5 +1,6 @@
 package com.example.cadastro.controller;
 
+import com.example.cadastro.dto.PageResponse;
 import com.example.cadastro.model.Pessoa;
 import com.example.cadastro.service.PessoaService;
 import jakarta.validation.Valid;
@@ -19,6 +20,15 @@ public class PessoaController {
     @GetMapping
     public ResponseEntity<List<Pessoa>> listar() {
         return ResponseEntity.ok(service.listarTodas());
+    }
+
+    /** Lista paginada com filtro: GET /api/pessoas/busca?termo=maria&pagina=0&tamanho=10 */
+    @GetMapping("/busca")
+    public ResponseEntity<PageResponse<Pessoa>> buscar(
+            @RequestParam(required = false) String termo,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "10") int tamanho) {
+        return ResponseEntity.ok(service.buscar(termo, pagina, tamanho));
     }
 
     @PostMapping
