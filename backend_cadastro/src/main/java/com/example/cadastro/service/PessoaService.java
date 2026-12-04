@@ -1,5 +1,6 @@
 package com.example.cadastro.service;
 
+import com.example.cadastro.exception.CpfJaCadastradoException;
 import com.example.cadastro.model.Pessoa;
 import com.example.cadastro.repository.PessoaRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ public class PessoaService {
 
     public Pessoa criar(Pessoa pessoa) {
         if (repository.existsByCpf(pessoa.getCpf())) {
-            throw new RuntimeException("CPF já cadastrado");
+            throw new CpfJaCadastradoException(pessoa.getCpf());
         }
         pessoa.setDataCadastro(LocalDateTime.now());
         pessoa.setDataAtualizacao(LocalDateTime.now());

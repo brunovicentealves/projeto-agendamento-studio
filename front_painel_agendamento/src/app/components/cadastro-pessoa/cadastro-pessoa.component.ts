@@ -132,8 +132,9 @@ export class CadastroPessoaComponent {
         this.success = 'Cliente cadastrado com sucesso!';
         setTimeout(() => this.router.navigate(['/dashboard']), 1500);
       },
-      error: () => {
-        this.error = 'Erro ao cadastrar. Verifique os dados e tente novamente.';
+      error: (err) => {
+        // Mostra a mensagem da API (ex.: CPF já cadastrado); se não vier, usa a genérica
+        this.error = err.error?.mensagem || 'Erro ao cadastrar. Verifique os dados e tente novamente.';
       }
     });
   }

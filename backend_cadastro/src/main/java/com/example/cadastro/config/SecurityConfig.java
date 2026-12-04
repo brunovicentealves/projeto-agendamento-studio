@@ -35,7 +35,9 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/swagger-ui/**",
             "/v3/api-docs",
-            "/v3/api-docs/**"
+            "/v3/api-docs/**",
+            // Página de erro interna do Spring: sem isso, um erro 4xx/5xx virava 401
+            "/error"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
