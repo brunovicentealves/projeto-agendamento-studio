@@ -1,0 +1,95 @@
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
+import { AuthService } from '../../../services/auth.service';
+
+/**
+ * Barra de navegação do painel.
+ * Em telas grandes (desktop) mostra tudo em linha; em tablet e celular
+ * os itens ficam recolhidos no menu sanduíche.
+ */
+@Component({
+  standalone: false,
+  selector: 'app-navbar',
+  template: `
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary px-3 shadow-sm">
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold" routerLink="/dashboard" (click)="closeMenu()">SalãoNaMão</a>
+
+        <button class="navbar-toggler border-0 shadow-none" type="button"
+                aria-controls="painelNavbar" [attr.aria-expanded]="menuOpen"
+                aria-label="Abrir menu" (click)="toggleMenu()">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="painelNavbar" [class.show]="menuOpen">
+          <ul class="navbar-nav me-auto mt-3 mt-lg-0">
+            <li class="nav-item">
+              <a class="btn btn-novo-cliente" routerLink="/cadastro-pessoa" routerLinkActive="active" (click)="closeMenu()">
+                <i class="bi bi-person-plus me-1"></i> Novo Cliente
+              </a>
+            </li>
+          </ul>
+
+          <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 mt-3 mt-lg-0 pb-2 pb-lg-0">
+            <span class="navbar-text text-white d-flex align-items-center">
+              <i class="bi bi-person-circle fs-5 me-2"></i>
+              <span>
+                <small class="d-block lh-1 opacity-75">Usuário logado</small>
+                <strong>{{ (user$ | async)?.username }}</strong>
+              </span>
+            </span>
+            <button class="btn btn-light btn-sm text-primary fw-semibold px-3" (click)="logout()">
+              <i class="bi bi-box-arrow-right me-1"></i> Sair
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  `,
+  styles: [`
+    .btn-novo-cliente {
+      background-color: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .btn-novo-cliente:hover,
+    .btn-novo-cliente.active {
+      background-color: #fff;
+      color: #7c3aed;
+    }
+
+    /* No menu sanduíche os botões ocupam a largura toda, mais fáceis de tocar */
+    @media (max-width: 991.98px) {
+      .btn-novo-cliente,
+      .navbar-collapse .btn-light {
+        width: 100%;
+      }
+    }
+  `]
+})
+export class NavbarComponent {
+  readonly user$: Observable<any>;
+  menuOpen = false;
+
+  constructor(private auth: AuthService, private router: Router) {
+    this.user$ = this.auth.getCurrentUser();
+  }
+
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
+  }
+
+  logout(): void {
+    this.closeMenu();
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
+}

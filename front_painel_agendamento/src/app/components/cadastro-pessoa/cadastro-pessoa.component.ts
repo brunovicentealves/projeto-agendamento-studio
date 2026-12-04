@@ -7,13 +7,15 @@ import { Router } from '@angular/router';
   standalone: false,
   selector: 'app-cadastro-pessoa',
   template: `
-    <div class="container-fluid mt-4 mb-5">
-      <div class="row justify-content-center">
-        <div class="col-12 col-lg-10">
-          <div class="card shadow-sm p-3 p-md-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
-              <h3 class="mb-3 mb-md-0">Cadastro de Clientes</h3>
-              <button class="btn btn-outline-secondary btn-sm" routerLink="/dashboard">Voltar ao Dashboard</button>
+    <app-navbar></app-navbar>
+
+    <div class="container mt-4 mb-5">
+          <div class="card border-0 shadow-sm p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+              <h2 class="mb-0">Cadastro de Clientes</h2>
+              <a class="btn btn-outline-primary btn-sm" routerLink="/dashboard">
+                <i class="bi bi-arrow-left me-1"></i> Voltar ao Dashboard
+              </a>
             </div>
 
             <form [formGroup]="form" (ngSubmit)="onSubmit()">
@@ -84,14 +86,17 @@ import { Router } from '@angular/router';
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-success w-100 mt-3 p-2" [disabled]="form.invalid">Salvar Cadastro</button>
+              <!-- No celular o botão ocupa a largura toda; a partir do tablet fica compacto à direita -->
+              <div class="d-grid d-sm-flex justify-content-sm-end mt-3">
+                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold shadow-sm" [disabled]="form.invalid">
+                  <i class="bi bi-check2-circle me-1"></i> Salvar Cadastro
+                </button>
+              </div>
 
               <div *ngIf="success" class="alert alert-success mt-3 text-center">{{success}}</div>
               <div *ngIf="error" class="alert alert-danger mt-3 text-center">{{error}}</div>
             </form>
           </div>
-        </div>
-      </div>
     </div>
   `
 })

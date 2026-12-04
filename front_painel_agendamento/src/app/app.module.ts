@@ -9,6 +9,7 @@ import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-pessoa.component';
+import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
 @NgModule({
@@ -17,7 +18,8 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     LoginComponent,
     RegisterComponent,
     DashboardComponent,
-    CadastroPessoaComponent
+    CadastroPessoaComponent,
+    NavbarComponent
   ],
   imports: [
     BrowserModule,
