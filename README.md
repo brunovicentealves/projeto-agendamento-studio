@@ -8,7 +8,7 @@ O projeto é dividido em três aplicações, que sobem juntas com Docker Compose
 |---|---|---|---|
 | `front_painel_agendamento` | Angular 22 + Bootstrap | 4200 | Painel do salão: login, cadastro de usuário, dashboard e cadastro de pessoas |
 | `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT | 8080 | Login, cadastro de usuários e geração de token |
-| `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Cadastro e consulta de pessoas (clientes) |
+| `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Cadastro e consulta de pessoas (clientes); só responde com token JWT válido |
 | `mongodb` | MongoDB | 27017 | Banco de dados do cadastro de pessoas |
 
 ---
@@ -101,6 +101,16 @@ docker compose down
 ```
 
 Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB**.
+
+---
+
+## Segurança entre os serviços (JWT)
+
+1. O front faz login no `backend_autenticacao` (`POST /api/auth/login`) e recebe um **token JWT**.
+2. O front guarda o token e o envia em todas as chamadas no header `Authorization: Bearer <token>`.
+3. O `backend_cadastro` confere a assinatura e a validade do token com a **mesma chave secreta** (`JWT_SECRET`) antes de responder. Sem token, ou com token inválido/expirado, a resposta é **401**, e o front volta para a tela de login.
+
+A chave fica no `docker-compose.yml` e é a mesma para os dois backends. Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.
 
 ---
 
