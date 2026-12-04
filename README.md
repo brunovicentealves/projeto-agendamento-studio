@@ -1,0 +1,170 @@
+# SalãoNaMão — Gerenciamento de Studio de Salão de Beleza
+
+O **SalãoNaMão** é um sistema para gerenciar um studio de salão de beleza. O dono do salão entra no painel e pode cadastrar e consultar clientes. A ideia é que o sistema cresça para cuidar também dos agendamentos do salão.
+
+O projeto é dividido em três aplicações, que sobem juntas com Docker Compose:
+
+| Aplicação | Tecnologia | Porta | O que faz |
+|---|---|---|---|
+| `front_painel_agendamento` | Angular 22 + Bootstrap | 4200 | Painel do salão: login, cadastro de usuário, dashboard e cadastro de pessoas |
+| `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT | 8080 | Login, cadastro de usuários e geração de token |
+| `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Cadastro e consulta de pessoas (clientes) |
+| `mongodb` | MongoDB | 27017 | Banco de dados do cadastro de pessoas |
+
+---
+
+## Pré-requisitos
+
+Para subir com Docker (forma recomendada):
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e **aberto**
+- [Git](https://git-scm.com/) para baixar o projeto
+
+Só se for rodar o front fora do Docker:
+
+- Node.js 22.22+ ou 24.15+ (exigência do Angular 22)
+
+Só se for rodar os backends fora do Docker:
+
+- Java 21 e Maven 3.9+
+
+---
+
+## Passo a passo para subir o projeto
+
+### 1. Baixe o projeto
+
+```bash
+git clone https://github.com/brunovicentealves/projeto-agendamento-studio.git
+cd projeto-agendamento-studio
+```
+
+### 2. Abra o Docker Desktop
+
+Espere o Docker Desktop mostrar que está rodando (*Engine running*). Sem ele aberto, os comandos `docker` falham.
+
+### 3. Suba todos os serviços
+
+**No Windows**, dê dois cliques no arquivo **`subir-docker.bat`** (ou rode no terminal):
+
+```bat
+subir-docker.bat
+```
+
+O script:
+1. derruba os containers antigos (`docker compose down --remove-orphans`);
+2. compila e sobe tudo de novo (`docker compose up --build -d`);
+3. mostra o status dos containers e os endereços de acesso.
+
+**No Linux/macOS** (ou se preferir rodar na mão):
+
+```bash
+docker compose down --remove-orphans
+docker compose up --build -d
+```
+
+> A primeira vez demora alguns minutos, porque o Docker baixa as imagens e as dependências do Maven e do npm. Nas próximas vezes é bem mais rápido.
+
+### 4. Confira se tudo subiu
+
+```bash
+docker compose ps
+```
+
+Os quatro serviços (`frontend`, `backend-auth`, `backend-cadastro` e `mongodb`) devem aparecer com status `running`/`Up`.
+
+### 5. Acesse o sistema
+
+| O quê | Endereço |
+|---|---|
+| Painel do salão | http://localhost:4200 |
+| Swagger da API de autenticação | http://localhost:8080/swagger-ui.html |
+| Swagger da API de cadastro | http://localhost:8081/swagger-ui.html |
+
+### 6. Faça login
+
+A API de autenticação já sobe com dois usuários de teste:
+
+| Usuário | Senha | Perfil |
+|---|---|---|
+| `admin` | `admin123` | Administrador |
+| `user` | `user123` | Usuário comum |
+
+O login é feito pelo **nome de usuário**, não pelo e-mail. Você também pode criar uma conta nova em **Cadastre-se**.
+
+> A API de autenticação usa banco H2 em memória: os usuários criados somem quando o container é reiniciado. Os dados de pessoas ficam no MongoDB.
+
+### 7. Para desligar tudo
+
+```bash
+docker compose down
+```
+
+Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB**.
+
+---
+
+## Comandos úteis
+
+```bash
+# Ver os logs de todos os serviços
+docker compose logs -f
+
+# Ver os logs de um serviço só
+docker compose logs -f backend-auth
+
+# Reconstruir e subir só o front depois de mexer no código
+docker compose up --build -d frontend
+```
+
+---
+
+## Rodando o front fora do Docker (desenvolvimento)
+
+Útil para ver as mudanças de tela na hora, sem reconstruir a imagem. Os backends podem continuar rodando no Docker.
+
+```bash
+cd front_painel_agendamento
+npm install
+npm start
+```
+
+Acesse http://localhost:4200. A tela recarrega sozinha a cada alteração.
+
+---
+
+## Estrutura do projeto
+
+```
+projeto-agendamento-studio/
+├── backend_autenticacao/        # API de login e usuários (Spring Boot + JWT + H2)
+├── backend_cadastro/            # API de pessoas (Spring Boot + MongoDB)
+├── front_painel_agendamento/    # Painel em Angular
+│   └── src/app/components/
+│       ├── login/               # Tela de login
+│       ├── register/            # Tela de cadastro de usuário
+│       ├── shared/              # Estilo compartilhado das telas de login e cadastro
+│       ├── dashboard/           # Painel principal
+│       └── cadastro-pessoa/     # Cadastro de clientes
+├── docker-compose.yml           # Sobe os 4 serviços juntos
+└── subir-docker.bat             # Atalho para Windows: derruba e sobe tudo
+```
+
+---
+
+## Problemas comuns
+
+**`error during connect` ou `docker: command not found`**
+O Docker Desktop não está aberto. Abra-o, espere ficar *running* e rode de novo.
+
+**`port is already allocated`**
+Alguma das portas (4200, 8080, 8081 ou 27017) já está em uso. Feche o programa que está usando a porta (por exemplo um `ng serve` ou um Spring Boot rodando fora do Docker) e suba de novo.
+
+**O front abre, mas o login dá erro**
+Veja se o `backend-auth` está de pé com `docker compose ps` e confira os logs com `docker compose logs backend-auth`.
+
+---
+
+## Aviso sobre senhas
+
+As senhas que aparecem nos arquivos de configuração (chave JWT padrão, `admin123` do MongoDB e usuários de teste) são **apenas para desenvolvimento**. Antes de colocar o sistema em produção, troque todas e passe-as por variáveis de ambiente (por exemplo `JWT_SECRET`).
