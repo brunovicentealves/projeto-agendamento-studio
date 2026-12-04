@@ -1,0 +1,92 @@
+import { Component } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AuthService } from '../../services/auth.service';
+import { Router } from '@angular/router';
+
+@Component({
+  standalone: false,
+  selector: 'app-register',
+  template: `
+    <div class="auth-page">
+      <div class="card-container">
+        <div class="card shadow-2xl animate-fade-in">
+          <div class="card-body p-4 p-md-5">
+            <!-- Título e Subtítulo -->
+            <div class="text-center mb-4">
+              <h2 class="brand-title">SalãoNaMão</h2>
+              <p class="brand-subtitle mt-2">Crie sua conta<br>e comece a gerenciar seu salão.</p>
+            </div>
+
+            <!-- Formulário -->
+            <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="mt-4">
+              <div class="mb-4">
+                <label class="form-label small fw-bold text-muted text-uppercase">Usuário</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-0"><i class="bi bi-person"></i></span>
+                  <input formControlName="username" class="form-control bg-light border-0 py-2 shadow-none" placeholder="Digite seu usuário">
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label small fw-bold text-muted text-uppercase">E-mail</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-0"><i class="bi bi-envelope"></i></span>
+                  <input type="email" formControlName="email" class="form-control bg-light border-0 py-2 shadow-none" placeholder="seu@email.com">
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label small fw-bold text-muted text-uppercase">Senha</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-0"><i class="bi bi-lock"></i></span>
+                  <input type="password" formControlName="password" class="form-control bg-light border-0 py-2 shadow-none" placeholder="Mínimo 6 caracteres">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100 py-3 fw-bold mt-2 shadow-sm" [disabled]="registerForm.invalid">
+                Cadastrar
+              </button>
+
+              <div *ngIf="success" class="alert alert-success mt-3 text-center small border-0 py-2">{{success}}</div>
+              <div *ngIf="error" class="alert alert-danger mt-3 text-center small border-0 py-2">{{error}}</div>
+            </form>
+
+            <div class="mt-4 text-center">
+              <a routerLink="/login" class="text-decoration-none text-primary fw-semibold small">
+                Já tem uma conta? <span class="text-decoration-underline">Faça login</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `,
+  styleUrls: ['../shared/auth-layout.css']
+})
+export class RegisterComponent {
+  registerForm: FormGroup;
+  success = '';
+  error = '';
+
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
+    this.registerForm = this.fb.group({
+      username: ['', [Validators.required, Validators.minLength(3)]],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(6)]]
+    });
+  }
+
+  onSubmit() {
+    this.error = '';
+    this.success = '';
+    this.auth.register(this.registerForm.value).subscribe({
+      next: () => {
+        this.success = 'Cadastro realizado com sucesso! Redirecionando...';
+        setTimeout(() => this.router.navigate(['/login']), 1500);
+      },
+      error: (err) => {
+        this.error = err.error?.message || 'Erro ao cadastrar usuário. Tente novamente.';
+      }
+    });
+  }
+}

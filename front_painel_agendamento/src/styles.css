@@ -1,0 +1,29 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+:root {
+  --bs-primary: #8b5cf6 !important;
+  --bs-primary-rgb: 139, 92, 246 !important;
+  --bs-success: #8b5cf6 !important;
+  --bs-success-rgb: 139, 92, 246 !important;
+}
+
+body {
+  background-color: #f8f9fa;
+}
+
+.bg-primary {
+  background-color: #8b5cf6 !important;
+}
+
+.text-primary {
+  color: #8b5cf6 !important;
+}
+
+.custom-btn-success {
+  background-color: #8b5cf6 !important;
+  border-color: #8b5cf6 !important;
+}
+
+.card {
+  border-radius: 1rem;
+}

@@ -1,0 +1,42 @@
+services:
+  backend-auth:
+    build:
+      context: ./backend_autenticacao
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+
+  backend-cadastro:
+    build:
+      context: ./backend_cadastro
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://admin:admin123@mongodb:27017/cadastro_db?authSource=admin
+    depends_on:
+      - mongodb
+    networks:
+      - app-network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=admin123
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./front_painel_agendamento
+    ports:
+      - "4200:80"
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,16 @@
+# Dependências e builds
+node_modules/
+dist/
+.angular/
+target/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Sistema / temporários
+.DS_Store
+Thumbs.db
+*.log
+_export*.tgz
