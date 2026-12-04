@@ -10,6 +10,7 @@ import { RegisterComponent } from './components/register/register.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-pessoa.component';
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
+import { MascaraDirective } from './shared/mascara.directive';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
@@ -21,7 +22,8 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     DashboardComponent,
     CadastroPessoaComponent,
     NavbarComponent,
-    ClientesListaComponent
+    ClientesListaComponent,
+    MascaraDirective
   ],
   imports: [
     BrowserModule,
