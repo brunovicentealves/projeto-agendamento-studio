@@ -23,10 +23,15 @@ import { AuthService } from '../../../services/auth.service';
         </button>
 
         <div class="collapse navbar-collapse" id="painelNavbar" [class.show]="menuOpen">
-          <ul class="navbar-nav me-auto mt-3 mt-lg-0">
+          <ul class="navbar-nav me-auto mt-3 mt-lg-0 gap-2">
             <li class="nav-item">
               <a class="btn btn-nav" routerLink="/clientes" [class.active]="areaClientes()" (click)="closeMenu()">
                 <i class="bi bi-people me-1"></i> Clientes
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-nav" routerLink="/procedimentos" [class.active]="areaProcedimentos()" (click)="closeMenu()">
+                <i class="bi bi-scissors me-1"></i> Procedimentos
               </a>
             </li>
           </ul>
@@ -82,6 +87,11 @@ export class NavbarComponent {
   /** Destaca "Clientes" na listagem e no cadastro de cliente. */
   areaClientes(): boolean {
     return this.router.url.startsWith('/clientes') || this.router.url.startsWith('/cadastro-pessoa');
+  }
+
+  /** Destaca "Procedimentos" na listagem e no cadastro de procedimento. */
+  areaProcedimentos(): boolean {
+    return this.router.url.startsWith('/procedimentos') || this.router.url.startsWith('/cadastro-procedimento');
   }
 
   toggleMenu(): void {

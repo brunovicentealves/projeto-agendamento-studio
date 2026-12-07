@@ -10,7 +10,11 @@ import { RegisterComponent } from './components/register/register.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-pessoa.component';
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
+import { ProcedimentosListaComponent } from './components/procedimentos-lista/procedimentos-lista.component';
+import { CadastroProcedimentoComponent } from './components/cadastro-procedimento/cadastro-procedimento.component';
 import { MascaraDirective } from './shared/mascara.directive';
+import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
+import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
@@ -23,7 +27,12 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     CadastroPessoaComponent,
     NavbarComponent,
     ClientesListaComponent,
-    MascaraDirective
+    MascaraDirective,
+    ProcedimentosListaComponent,
+    CadastroProcedimentoComponent,
+    PaginacaoComponent,
+    MoedaPipe,
+    DuracaoPipe
   ],
   imports: [
     BrowserModule,
