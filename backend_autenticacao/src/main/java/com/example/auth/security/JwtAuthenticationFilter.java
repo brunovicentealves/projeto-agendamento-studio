@@ -62,7 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
-            // Token inválido/expirado ou usuário que não existe mais (o banco H2 zera ao reiniciar):
+            // Token inválido/expirado ou de usuário que não existe mais:
             // segue sem autenticação e o Spring Security responde 401 nos endpoints protegidos.
             log.debug("Token JWT recusado: {}", ex.getMessage());
         }

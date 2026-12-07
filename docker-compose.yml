@@ -1,10 +1,36 @@
 services:
+  postgres-auth:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=auth_db
+      - POSTGRES_USER=auth
+      - POSTGRES_PASSWORD=auth123
+    volumes:
+      # Os usuários ficam salvos entre um "docker compose down" e outro (só somem com "down -v")
+      - postgres-auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
+
   backend-auth:
     build:
       context: ./backend_autenticacao
     ports:
       - "8080:8080"
+    depends_on:
+      # Só sobe quando o PostgreSQL estiver aceitando conexões
+      postgres-auth:
+        condition: service_healthy
     environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/auth_db
+      - SPRING_DATASOURCE_USERNAME=auth
+      - SPRING_DATASOURCE_PASSWORD=auth123
       # Mesma chave nos dois backends: o auth assina o token e o cadastro valida
       - JWT_SECRET=${JWT_SECRET:-Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=}
     networks:
@@ -65,3 +91,4 @@ networks:
 
 volumes:
   mongo-data:
+  postgres-auth-data:

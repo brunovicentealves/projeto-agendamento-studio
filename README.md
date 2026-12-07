@@ -7,10 +7,11 @@ O projeto é dividido em três aplicações, que sobem juntas com Docker Compose
 | Aplicação | Tecnologia | Porta | O que faz |
 |---|---|---|---|
 | `front_painel_agendamento` | Angular 22 + Bootstrap | 4200 | Painel do salão: login, cadastro de usuário, dashboard e cadastro de pessoas |
-| `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT | 8080 | Login, cadastro de usuários e geração de token |
+| `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT + PostgreSQL | 8080 | Login, cadastro de usuários e geração de token |
 | `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Clientes e procedimentos estéticos; só responde com token JWT válido |
 | `backend_agendamento` | Java 21 + Spring Boot 3 + MongoDB | 8082 | Agendamentos: cliente + procedimentos em data e horário; só responde com token JWT válido |
-| `mongodb` | MongoDB | 27017 | Banco de dados do cadastro de pessoas |
+| `mongodb` | MongoDB | 27017 | Banco do cadastro (clientes e procedimentos) e dos agendamentos |
+| `postgres-auth` | PostgreSQL 16 | 5432 | Banco dos usuários de login |
 
 ---
 
@@ -72,7 +73,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Os cinco serviços (`frontend`, `backend-auth`, `backend-cadastro`, `backend-agendamento` e `mongodb`) devem aparecer com status `running`/`Up`.
+Os seis serviços (`frontend`, `backend-auth`, `backend-cadastro`, `backend-agendamento`, `mongodb` e `postgres-auth`) devem aparecer com status `running`/`Up`.
 
 ### 5. Acesse o sistema
 
@@ -94,7 +95,7 @@ A API de autenticação já sobe com dois usuários de teste:
 
 O login é feito pelo **nome de usuário**, não pelo e-mail. Você também pode criar uma conta nova em **Cadastre-se**.
 
-> A API de autenticação usa banco H2 em memória: os usuários criados somem quando o container é reiniciado. Os dados de pessoas ficam no MongoDB.
+> Os usuários de login ficam no **PostgreSQL** (tabela criada pelo Flyway) e os clientes, procedimentos e agendamentos no **MongoDB**. Os dois guardam os dados em volumes do Docker, então nada se perde ao reiniciar. Os usuários de teste são criados só na primeira subida.
 
 ### 7. Para desligar tudo
 
@@ -102,7 +103,7 @@ O login é feito pelo **nome de usuário**, não pelo e-mail. Você também pode
 docker compose down
 ```
 
-Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB**.
+Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB e do PostgreSQL** (clientes, procedimentos, agendamentos e usuários).
 
 ---
 
@@ -177,7 +178,7 @@ Acesse http://localhost:4200. A tela recarrega sozinha a cada alteração.
 
 ```
 projeto-agendamento-studio/
-├── backend_autenticacao/        # API de login e usuários (Spring Boot + JWT + H2)
+├── backend_autenticacao/        # API de login e usuários (Spring Boot + JWT + PostgreSQL + Flyway)
 ├── backend_cadastro/            # API de clientes e procedimentos (Spring Boot + MongoDB)
 ├── backend_agendamento/         # API de agendamentos (Spring Boot + MongoDB)
 ├── front_painel_agendamento/    # Painel em Angular
@@ -199,7 +200,7 @@ projeto-agendamento-studio/
 O Docker Desktop não está aberto. Abra-o, espere ficar *running* e rode de novo.
 
 **`port is already allocated`**
-Alguma das portas (4200, 8080, 8081 ou 27017) já está em uso. Feche o programa que está usando a porta (por exemplo um `ng serve` ou um Spring Boot rodando fora do Docker) e suba de novo.
+Alguma das portas (4200, 8080, 8081, 8082, 5432 ou 27017) já está em uso. Feche o programa que está usando a porta (por exemplo um `ng serve` ou um Spring Boot rodando fora do Docker) e suba de novo.
 
 **O front abre, mas o login dá erro**
 Veja se o `backend-auth` está de pé com `docker compose ps` e confira os logs com `docker compose logs backend-auth`.

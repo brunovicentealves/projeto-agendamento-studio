@@ -1,18 +1,45 @@
-version: '3.8'
-
+# Sobe só o backend de autenticação com o seu PostgreSQL.
+# Para o sistema completo, use o docker-compose.yml da raiz do projeto.
 services:
+  postgres-auth:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=auth_db
+      - POSTGRES_USER=auth
+      - POSTGRES_PASSWORD=auth123
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/auth_db
+      - SPRING_DATASOURCE_USERNAME=auth
+      - SPRING_DATASOURCE_PASSWORD=auth123
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
     restart: unless-stopped
     networks:
       - app-network
+
+volumes:
+  postgres-auth-data:
 
 networks:
   app-network:

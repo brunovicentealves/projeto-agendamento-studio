@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Spring Boot JWT Authentication API</name>
-    <description>Spring Boot 3.x with Java 21, Spring Security, JWT, and H2</description>
+    <description>Spring Boot 3.x with Java 21, Spring Security, JWT, PostgreSQL e Flyway</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -45,12 +45,28 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- PostgreSQL: banco dos usuários (dados ficam salvos entre reinícios) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
 
-        <!-- H2 Database -->
+        <!-- Flyway: cria e versiona as tabelas por scripts em src/main/resources/db/migration -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
+        <!-- H2 só nos testes: banco em memória, sem depender do PostgreSQL -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!-- JWT -->
