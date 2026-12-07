@@ -34,7 +34,7 @@ class PessoaServiceTest {
     void deveBuscarOrdenadoPorNomeERetornarDadosDaPagina() {
         Pessoa maria = Pessoa.builder().nome("Maria").build();
         when(repository.buscar(eq("mar"), any(Pageable.class)))
-                .thenAnswer(inv -> new PageImpl<>(List.of(maria), inv.getArgument(1), 11));
+                .thenAnswer(inv -> new PageImpl<>(List.of(maria), inv.<Pageable>getArgument(1), 11));
 
         PageResponse<Pessoa> resposta = service.buscar("mar", 1, 5);
 
@@ -52,7 +52,7 @@ class PessoaServiceTest {
     @Test
     void deveAjustarPaginaETamanhoForaDosLimites() {
         when(repository.buscar(any(), any(Pageable.class)))
-                .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
+                .thenAnswer(inv -> new PageImpl<>(List.of(), inv.<Pageable>getArgument(1), 0));
 
         service.buscar(null, -3, 500);
 

@@ -47,7 +47,9 @@ class JwtServiceTest {
     void claimsExtrasVaoParaOToken() {
         String token = jwtService.generateToken(Map.of("perfil", "ADMIN"), maria);
 
-        assertThat(jwtService.extractClaim(token, claims -> claims.get("perfil", String.class))).isEqualTo("ADMIN");
+        String perfil = jwtService.extractClaim(token, claims -> claims.get("perfil", String.class));
+
+        assertThat(perfil).isEqualTo("ADMIN");
     }
 
     @Test
