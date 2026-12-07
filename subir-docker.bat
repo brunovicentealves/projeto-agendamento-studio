@@ -30,5 +30,6 @@ echo.
 echo Front:    http://localhost:4200
 echo Auth:     http://localhost:8080
 echo Cadastro: http://localhost:8081
+echo Agendamento: http://localhost:8082
 echo.
 pause

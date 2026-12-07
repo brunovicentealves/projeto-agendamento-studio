@@ -1,0 +1,166 @@
+package com.example.agendamento.service;
+
+import com.example.agendamento.client.CadastroClient;
+import com.example.agendamento.client.ClienteResumo;
+import com.example.agendamento.client.ProcedimentoResumo;
+import com.example.agendamento.config.RegrasAgendamento;
+import com.example.agendamento.dto.AgendamentoRequest;
+import com.example.agendamento.dto.AgendamentoResponse;
+import com.example.agendamento.exception.ConflitoHorarioException;
+import com.example.agendamento.exception.RecursoNaoEncontradoException;
+import com.example.agendamento.exception.RegraNegocioException;
+import com.example.agendamento.model.Agendamento;
+import com.example.agendamento.model.ProcedimentoAgendado;
+import com.example.agendamento.model.StatusAgendamento;
+import com.example.agendamento.repository.AgendamentoRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Regras de negócio do agendamento:
+ * <ul>
+ *   <li>o cliente e todos os procedimentos precisam existir no backend_cadastro;</li>
+ *   <li>não se agenda no passado;</li>
+ *   <li>o atendimento inteiro (soma dos tempos) cabe no horário de funcionamento;</li>
+ *   <li>o cliente não pode ter dois agendamentos com horários sobrepostos.</li>
+ * </ul>
+ */
+@Service
+@RequiredArgsConstructor
+public class AgendamentoService {
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+
+    private final AgendamentoRepository repository;
+    private final CadastroClient cadastroClient;
+    private final RegrasAgendamento regras;
+    private final Clock clock;
+
+    public AgendamentoResponse agendar(AgendamentoRequest request, String usuarioLogin) {
+        List<String> procedimentoIds = request.procedimentoIds().stream()
+                .map(String::trim)
+                .distinct()   // o mesmo procedimento duas vezes no mesmo atendimento conta uma vez
+                .toList();
+        validarQuantidade(procedimentoIds);
+
+        LocalDateTime inicio = LocalDateTime.of(request.data(), request.horario());
+        validarNaoEstaNoPassado(inicio);
+
+        ClienteResumo cliente = cadastroClient.buscarCliente(request.clienteId().trim())
+                .orElseThrow(() -> new RegraNegocioException("Cliente não encontrado: " + request.clienteId()));
+        List<ProcedimentoAgendado> procedimentos = buscarProcedimentos(procedimentoIds);
+
+        int duracaoTotal = procedimentos.stream().mapToInt(ProcedimentoAgendado::duracaoMinutos).sum();
+        BigDecimal valorTotal = procedimentos.stream().map(ProcedimentoAgendado::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        LocalDateTime fim = inicio.plusMinutes(duracaoTotal);
+
+        validarHorarioDeFuncionamento(inicio, fim);
+        validarConflitoDoCliente(cliente.id(), inicio, fim);
+
+        Agendamento agendamento = Agendamento.builder()
+                .clienteId(cliente.id())
+                .clienteNome(cliente.nome())
+                .procedimentos(procedimentos)
+                .data(request.data())
+                .horarioInicio(inicio.toLocalTime())
+                .horarioFim(fim.toLocalTime())
+                .duracaoTotalMinutos(duracaoTotal)
+                .valorTotal(valorTotal)
+                .usuarioLogin(usuarioLogin)
+                .status(StatusAgendamento.AGENDADO)
+                .dataCriacao(LocalDateTime.now(clock))
+                .build();
+
+        return AgendamentoResponse.from(repository.save(agendamento));
+    }
+
+    public AgendamentoResponse buscarPorId(String id) {
+        return repository.findById(id)
+                .map(AgendamentoResponse::from)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado: " + id));
+    }
+
+    /** Consulta por data e/ou cliente (os dois são opcionais), em ordem de data e horário. */
+    public List<AgendamentoResponse> consultar(LocalDate data, String clienteId) {
+        boolean temCliente = clienteId != null && !clienteId.isBlank();
+        List<Agendamento> agendamentos;
+        if (data != null && temCliente) {
+            agendamentos = repository.findByClienteIdAndDataOrderByHorarioInicioAsc(clienteId.trim(), data);
+        } else if (data != null) {
+            agendamentos = repository.findByDataOrderByHorarioInicioAsc(data);
+        } else if (temCliente) {
+            agendamentos = repository.findByClienteIdOrderByDataAscHorarioInicioAsc(clienteId.trim());
+        } else {
+            agendamentos = repository.findAll(Sort.by("data", "horarioInicio"));
+        }
+        return agendamentos.stream().map(AgendamentoResponse::from).toList();
+    }
+
+    private void validarQuantidade(List<String> procedimentoIds) {
+        if (procedimentoIds.size() > regras.maximoProcedimentos()) {
+            throw new RegraNegocioException("Um agendamento pode ter no máximo "
+                    + regras.maximoProcedimentos() + " procedimentos.");
+        }
+    }
+
+    private void validarNaoEstaNoPassado(LocalDateTime inicio) {
+        if (inicio.isBefore(LocalDateTime.now(clock))) {
+            throw new RegraNegocioException("Não é possível agendar em data ou horário que já passou.");
+        }
+    }
+
+    private List<ProcedimentoAgendado> buscarProcedimentos(List<String> ids) {
+        List<ProcedimentoAgendado> encontrados = new ArrayList<>();
+        List<String> naoEncontrados = new ArrayList<>();
+        for (String id : ids) {
+            Optional<ProcedimentoResumo> procedimento = cadastroClient.buscarProcedimento(id);
+            procedimento.ifPresentOrElse(
+                    p -> encontrados.add(new ProcedimentoAgendado(p.id(), p.nome(), p.valor(), p.duracaoMinutos())),
+                    () -> naoEncontrados.add(id));
+        }
+        if (!naoEncontrados.isEmpty()) {
+            throw new RegraNegocioException("Procedimento(s) não encontrado(s): " + String.join(", ", naoEncontrados));
+        }
+        return encontrados;
+    }
+
+    private void validarHorarioDeFuncionamento(LocalDateTime inicio, LocalDateTime fim) {
+        LocalTime abertura = regras.horarioAbertura();
+        LocalTime fechamento = regras.horarioFechamento();
+        boolean comecaAntesDeAbrir = inicio.toLocalTime().isBefore(abertura);
+        boolean passaDoDia = !fim.toLocalDate().equals(inicio.toLocalDate());
+        boolean terminaDepoisDeFechar = fim.toLocalTime().isAfter(fechamento);
+
+        if (comecaAntesDeAbrir || passaDoDia || terminaDepoisDeFechar) {
+            throw new RegraNegocioException(String.format(
+                    "Fora do horário de funcionamento (%s às %s). Este atendimento iria das %s às %s.",
+                    abertura.format(HORA), fechamento.format(HORA),
+                    inicio.toLocalTime().format(HORA), fim.toLocalTime().format(HORA)));
+        }
+    }
+
+    private void validarConflitoDoCliente(String clienteId, LocalDateTime inicio, LocalDateTime fim) {
+        LocalTime novoInicio = inicio.toLocalTime();
+        LocalTime novoFim = fim.toLocalTime();
+        repository.findByClienteIdAndDataAndStatus(clienteId, inicio.toLocalDate(), StatusAgendamento.AGENDADO).stream()
+                // sobrepõe se começa antes do outro terminar e termina depois do outro começar
+                .filter(outro -> novoInicio.isBefore(outro.getHorarioFim()) && novoFim.isAfter(outro.getHorarioInicio()))
+                .findFirst()
+                .ifPresent(outro -> {
+                    throw new ConflitoHorarioException(String.format(
+                            "O cliente já tem um agendamento neste dia das %s às %s.",
+                            outro.getHorarioInicio().format(HORA), outro.getHorarioFim().format(HORA)));
+                });
+    }
+}

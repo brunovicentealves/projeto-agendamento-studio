@@ -8,7 +8,8 @@ O projeto é dividido em três aplicações, que sobem juntas com Docker Compose
 |---|---|---|---|
 | `front_painel_agendamento` | Angular 22 + Bootstrap | 4200 | Painel do salão: login, cadastro de usuário, dashboard e cadastro de pessoas |
 | `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT | 8080 | Login, cadastro de usuários e geração de token |
-| `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Cadastro e consulta de pessoas (clientes); só responde com token JWT válido |
+| `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Clientes e procedimentos estéticos; só responde com token JWT válido |
+| `backend_agendamento` | Java 21 + Spring Boot 3 + MongoDB | 8082 | Agendamentos: cliente + procedimentos em data e horário; só responde com token JWT válido |
 | `mongodb` | MongoDB | 27017 | Banco de dados do cadastro de pessoas |
 
 ---
@@ -71,7 +72,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Os quatro serviços (`frontend`, `backend-auth`, `backend-cadastro` e `mongodb`) devem aparecer com status `running`/`Up`.
+Os cinco serviços (`frontend`, `backend-auth`, `backend-cadastro`, `backend-agendamento` e `mongodb`) devem aparecer com status `running`/`Up`.
 
 ### 5. Acesse o sistema
 
@@ -80,6 +81,7 @@ Os quatro serviços (`frontend`, `backend-auth`, `backend-cadastro` e `mongodb`)
 | Painel do salão | http://localhost:4200 |
 | Swagger da API de autenticação | http://localhost:8080/swagger-ui.html |
 | Swagger da API de cadastro | http://localhost:8081/swagger-ui.html |
+| Swagger da API de agendamento | http://localhost:8082/swagger-ui.html |
 
 ### 6. Faça login
 
@@ -111,6 +113,34 @@ Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB*
 3. O `backend_cadastro` confere a assinatura e a validade do token com a **mesma chave secreta** (`JWT_SECRET`) antes de responder. Sem token, ou com token inválido/expirado, a resposta é **401**, e o front volta para a tela de login.
 
 A chave fica no `docker-compose.yml` e é a mesma para os dois backends. Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.
+
+---
+
+## Agendamentos (`backend_agendamento`)
+
+`POST /api/agendamentos` (com token):
+
+```json
+{
+  "clienteId": "id do cliente",
+  "procedimentoIds": ["id do procedimento 1", "id do procedimento 2"],
+  "data": "2026-12-20",
+  "horario": "14:30"
+}
+```
+
+O login de quem agendou vem do token. A API consulta o `backend_cadastro` para conferir o cliente e os procedimentos, guarda uma cópia de nome, valor e tempo de cada procedimento e calcula o horário de término, o tempo total e o valor total.
+
+Regras:
+
+| Situação | Resposta |
+|---|---|
+| Campos faltando ou em formato errado | 400 |
+| Cliente ou procedimento inexistente, data/horário no passado, fora do horário de funcionamento (08:00 às 20:00, configurável), mais de 10 procedimentos | 422 |
+| Cliente já tem outro agendamento que se sobrepõe no mesmo dia | 409 |
+| `backend_cadastro` fora do ar | 503 |
+
+Consultas: `GET /api/agendamentos/{id}` e `GET /api/agendamentos?data=2026-12-20&clienteId=...` (filtros opcionais, ordem por data e horário).
 
 ---
 
@@ -148,7 +178,8 @@ Acesse http://localhost:4200. A tela recarrega sozinha a cada alteração.
 ```
 projeto-agendamento-studio/
 ├── backend_autenticacao/        # API de login e usuários (Spring Boot + JWT + H2)
-├── backend_cadastro/            # API de pessoas (Spring Boot + MongoDB)
+├── backend_cadastro/            # API de clientes e procedimentos (Spring Boot + MongoDB)
+├── backend_agendamento/         # API de agendamentos (Spring Boot + MongoDB)
 ├── front_painel_agendamento/    # Painel em Angular
 │   └── src/app/components/
 │       ├── login/               # Tela de login
