@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.example.cadastro.exception.RecursoNaoEncontradoException;
 
 @WebMvcTest(ProcedimentoController.class)
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class})
@@ -126,5 +127,24 @@ class ProcedimentoControllerTest {
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(PROCEDIMENTO_VALIDO))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void buscarPorIdDeveRetornarProcedimento() throws Exception {
+        when(service.buscarPorId("1")).thenReturn(limpezaDePele());
+
+        mockMvc.perform(autenticado(get(URL + "/1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Limpeza de pele"))
+                .andExpect(jsonPath("$.duracaoMinutos").value(60));
+    }
+
+    @Test
+    void buscarPorIdInexistenteDeveRetornar404() throws Exception {
+        when(service.buscarPorId("x")).thenThrow(new RecursoNaoEncontradoException("Procedimento não encontrado: x"));
+
+        mockMvc.perform(autenticado(get(URL + "/x")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Procedimento não encontrado: x"));
     }
 }

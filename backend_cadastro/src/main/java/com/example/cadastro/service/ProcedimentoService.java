@@ -3,6 +3,7 @@ package com.example.cadastro.service;
 import com.example.cadastro.dto.ProcedimentoRequest;
 import com.example.cadastro.dto.ProcedimentoResponse;
 import com.example.cadastro.exception.ProcedimentoJaCadastradoException;
+import com.example.cadastro.exception.RecursoNaoEncontradoException;
 import com.example.cadastro.model.Procedimento;
 import com.example.cadastro.repository.ProcedimentoRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,12 @@ public class ProcedimentoService {
                 .build();
 
         return ProcedimentoResponse.from(repository.save(procedimento));
+    }
+
+    public ProcedimentoResponse buscarPorId(String id) {
+        return repository.findById(id)
+                .map(ProcedimentoResponse::from)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Procedimento não encontrado: " + id));
     }
 
     /** Todos os procedimentos em ordem alfabética. */

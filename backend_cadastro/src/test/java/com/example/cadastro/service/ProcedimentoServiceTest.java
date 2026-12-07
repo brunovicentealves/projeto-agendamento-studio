@@ -21,6 +21,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.example.cadastro.exception.RecursoNaoEncontradoException;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class ProcedimentoServiceTest {
@@ -88,5 +90,14 @@ class ProcedimentoServiceTest {
                 .thenReturn(List.of(Procedimento.builder().nome("Limpeza de pele").build()));
 
         assertThat(service.buscarPorNome(" pele ")).extracting(ProcedimentoResponse::nome).containsExactly("Limpeza de pele");
+    }
+
+    @Test
+    void buscarPorIdInexistenteLancaNaoEncontrado() {
+        when(repository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.buscarPorId("x"))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Procedimento não encontrado: x");
     }
 }

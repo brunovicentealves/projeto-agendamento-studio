@@ -2,6 +2,7 @@ package com.example.cadastro.service;
 
 import com.example.cadastro.dto.PageResponse;
 import com.example.cadastro.exception.CpfJaCadastradoException;
+import com.example.cadastro.exception.RecursoNaoEncontradoException;
 import com.example.cadastro.model.Pessoa;
 import com.example.cadastro.repository.PessoaRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,11 @@ public class PessoaService {
         int tamanhoValido = Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_PAGINA);
         var pageable = PageRequest.of(paginaValida, tamanhoValido, Sort.by("nome").ascending());
         return PageResponse.from(repository.buscar(termo, pageable));
+    }
+
+    public Pessoa buscarPorId(String id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado: " + id));
     }
 
     public Pessoa criar(Pessoa pessoa) {

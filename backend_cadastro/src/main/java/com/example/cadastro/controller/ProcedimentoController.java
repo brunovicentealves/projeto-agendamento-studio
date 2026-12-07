@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +37,12 @@ public class ProcedimentoController {
     @Operation(summary = "Listar procedimentos", description = "Lista todos os procedimentos em ordem alfabética.")
     public ResponseEntity<List<ProcedimentoResponse>> listar() {
         return ResponseEntity.ok(service.listar());
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Buscar procedimento pelo id", description = "Usado pelo backend_agendamento. Responde 404 se não existir.")
+    public ResponseEntity<ProcedimentoResponse> buscarPorId(@PathVariable String id) {
+        return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @GetMapping("/busca")

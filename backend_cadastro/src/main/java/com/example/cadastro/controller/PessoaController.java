@@ -31,6 +31,12 @@ public class PessoaController {
         return ResponseEntity.ok(service.buscar(termo, pagina, tamanho));
     }
 
+    /** Usado pelo backend_agendamento para conferir se o cliente existe. */
+    @GetMapping("/{id}")
+    public ResponseEntity<Pessoa> buscarPorId(@PathVariable String id) {
+        return ResponseEntity.ok(service.buscarPorId(id));
+    }
+
     @PostMapping
     public ResponseEntity<Pessoa> criar(@Valid @RequestBody Pessoa pessoa) {
         return ResponseEntity.ok(service.criar(pessoa));

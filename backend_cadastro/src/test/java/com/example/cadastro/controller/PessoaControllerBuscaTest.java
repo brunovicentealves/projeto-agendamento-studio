@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.example.cadastro.exception.RecursoNaoEncontradoException;
 
 @WebMvcTest(PessoaController.class)
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class})
@@ -55,5 +56,27 @@ class PessoaControllerBuscaTest {
     void buscaSemTokenDeveRetornar401() throws Exception {
         mockMvc.perform(get("/api/pessoas/busca"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void buscarPorIdDeveRetornarCliente() throws Exception {
+        when(pessoaService.buscarPorId("abc")).thenReturn(Pessoa.builder().id("abc").nome("Maria Silva").build());
+
+        mockMvc.perform(get("/api/pessoas/abc")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.valid("admin")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("abc"))
+                .andExpect(jsonPath("$.nome").value("Maria Silva"));
+    }
+
+    @Test
+    void buscarPorIdInexistenteDeveRetornar404() throws Exception {
+        when(pessoaService.buscarPorId("nao-existe"))
+                .thenThrow(new RecursoNaoEncontradoException("Cliente não encontrado: nao-existe"));
+
+        mockMvc.perform(get("/api/pessoas/nao-existe")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.valid("admin")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Cliente não encontrado: nao-existe"));
     }
 }
