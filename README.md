@@ -139,7 +139,13 @@ Regras:
 | Campos faltando ou em formato errado | 400 |
 | Cliente ou procedimento inexistente, data/horário no passado, fora do horário de funcionamento (08:00 às 20:00, configurável), mais de 10 procedimentos | 422 |
 | Cliente já tem outro agendamento que se sobrepõe no mesmo dia | 409 |
-| `backend_cadastro` fora do ar | 503 |
+| `backend_cadastro` fora do ar, lento demais ou instável | 503 |
+
+Proteção na chamada ao `backend_cadastro` (configurável em `application.properties`):
+
+- **Timeout:** no máximo 2s para conectar e 3s para responder; o agendamento não trava se o cadastro travar.
+- **Nova tentativa (Resilience4j Retry):** falha passageira (sem resposta, timeout ou erro 5xx) é tentada mais uma vez; erro 4xx não.
+- **Circuit breaker (Resilience4j):** se metade das últimas 10 chamadas falhar, o agendamento para de chamar o cadastro por 15s e responde 503 na hora; depois testa de novo com 2 chamadas.
 
 Consultas: `GET /api/agendamentos/{id}` e `GET /api/agendamentos?data=2026-12-20&clienteId=...` (filtros opcionais, ordem por data e horário).
 
