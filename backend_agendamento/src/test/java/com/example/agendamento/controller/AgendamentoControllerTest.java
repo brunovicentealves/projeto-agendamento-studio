@@ -4,6 +4,7 @@ import com.example.agendamento.config.SecurityConfig;
 import com.example.agendamento.dto.AgendamentoRequest;
 import com.example.agendamento.dto.AgendamentoResponse;
 import com.example.agendamento.exception.ConflitoHorarioException;
+import com.example.agendamento.exception.PeriodoInvalidoException;
 import com.example.agendamento.exception.RecursoNaoEncontradoException;
 import com.example.agendamento.exception.RegraNegocioException;
 import com.example.agendamento.exception.ServicoIndisponivelException;
@@ -191,6 +192,71 @@ class AgendamentoControllerTest {
         mockMvc.perform(autenticado(get(URL)).param("data", "11/12/2026"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Parâmetro inválido: data. Use data no formato 2026-12-20."));
+    }
+
+    // ---------- meus agendamentos ----------
+
+    @Test
+    void meusAgendamentosUsaOLoginDoTokenEOPeriodo() throws Exception {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        LocalDate fim = LocalDate.of(2026, 12, 31);
+        when(service.meusAgendamentos("recepcao", inicio, fim)).thenReturn(List.of(agendamento()));
+
+        mockMvc.perform(autenticado(get(URL + "/meus")).param("inicio", "2026-12-01").param("fim", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value("ag1"))
+                .andExpect(jsonPath("$[0].clienteNome").value("Maria Silva"))
+                .andExpect(jsonPath("$[0].procedimentos[0].nome").value("Corte"))
+                .andExpect(jsonPath("$[0].usuarioLogin").value("recepcao"));
+
+        verify(service).meusAgendamentos("recepcao", inicio, fim);
+    }
+
+    @Test
+    void meusAgendamentosDeOutroUsuarioUsaOLoginDoOutroToken() throws Exception {
+        when(service.meusAgendamentos(eq("gerente"), any(), any())).thenReturn(List.of());
+
+        mockMvc.perform(get(URL + "/meus").param("inicio", "2026-12-01").param("fim", "2026-12-31")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.valid("gerente")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // o login sempre vem do token: não há parâmetro para pedir os agendamentos de outra pessoa
+        verify(service).meusAgendamentos(eq("gerente"), any(), any());
+        verify(service, never()).meusAgendamentos(eq("recepcao"), any(), any());
+    }
+
+    @Test
+    void meusAgendamentosComPeriodoInvalidoDeveRetornar400() throws Exception {
+        when(service.meusAgendamentos(any(), any(), any()))
+                .thenThrow(new PeriodoInvalidoException("A data de início não pode ser depois da data de fim."));
+
+        mockMvc.perform(autenticado(get(URL + "/meus")).param("inicio", "2026-12-31").param("fim", "2026-12-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("A data de início não pode ser depois da data de fim."));
+    }
+
+    @Test
+    void meusAgendamentosSemFimDeveRetornar400() throws Exception {
+        mockMvc.perform(autenticado(get(URL + "/meus")).param("inicio", "2026-12-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Informe o parâmetro: fim."));
+        verify(service, never()).meusAgendamentos(any(), any(), any());
+    }
+
+    @Test
+    void meusAgendamentosComDataEmFormatoErradoDeveRetornar400() throws Exception {
+        mockMvc.perform(autenticado(get(URL + "/meus")).param("inicio", "01/12/2026").param("fim", "2026-12-31"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Parâmetro inválido: inicio. Use data no formato 2026-12-20."));
+    }
+
+    @Test
+    void meusAgendamentosSemTokenDeveRetornar401() throws Exception {
+        mockMvc.perform(get(URL + "/meus").param("inicio", "2026-12-01").param("fim", "2026-12-31"))
+                .andExpect(status().isUnauthorized());
+        verify(service, never()).meusAgendamentos(any(), any(), any());
     }
 
     @Test

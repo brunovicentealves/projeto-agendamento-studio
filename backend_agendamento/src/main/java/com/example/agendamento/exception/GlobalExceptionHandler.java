@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -36,6 +37,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponse> handleParametroInvalido(MethodArgumentTypeMismatchException ex) {
         return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName()
                 + ". Use data no formato 2026-12-20.");
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErroResponse> handleParametroAusente(MissingServletRequestParameterException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Informe o parâmetro: " + ex.getParameterName() + ".");
+    }
+
+    @ExceptionHandler(PeriodoInvalidoException.class)
+    public ResponseEntity<ErroResponse> handlePeriodoInvalido(PeriodoInvalidoException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)

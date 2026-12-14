@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -15,6 +16,8 @@ import java.time.LocalTime;
 import java.util.List;
 
 @Document(collection = "agendamentos")
+// atende a consulta "meus agendamentos no período" (usuário + data, já na ordem de horário)
+@CompoundIndex(name = "usuario_data_horario", def = "{'usuarioLogin': 1, 'data': 1, 'horarioInicio': 1}")
 @Data
 @Builder
 @NoArgsConstructor
