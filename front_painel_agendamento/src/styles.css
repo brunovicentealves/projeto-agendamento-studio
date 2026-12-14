@@ -49,3 +49,92 @@ body {
   --bs-btn-active-border-color: #7c3aed;
   --bs-btn-focus-shadow-rgb: 139, 92, 246;
 }
+
+/* ===== Minha agenda (calendário) ===== */
+.agenda { --agenda-hora: 48px; }
+
+.agenda-semana,
+.agenda-mes {
+  display: grid;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+/* coluna das horas + 7 dias */
+.agenda-semana { grid-template-columns: 56px repeat(7, minmax(110px, 1fr)); }
+.agenda-mes { grid-template-columns: repeat(7, minmax(110px, 1fr)); }
+
+.agenda-cabecalho {
+  padding: 6px 4px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #faf5ff;
+}
+
+.agenda-cabecalho.agenda-hoje strong {
+  background: #8b5cf6;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.agenda-hora {
+  height: var(--agenda-hora);
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-align: right;
+  padding-right: 6px;
+  transform: translateY(-0.5em);
+}
+
+.agenda-horas { padding-top: 0.5em; }
+
+/* cada dia é uma régua de 08:00 a 20:00; os blocos são posicionados em % dela */
+.agenda-dia {
+  position: relative;
+  height: calc(var(--agenda-hora) * 12);
+  border-left: 1px solid #e5e7eb;
+  background-image: repeating-linear-gradient(to bottom, #f3f4f6 0, #f3f4f6 1px, transparent 1px, transparent var(--agenda-hora));
+}
+
+.agenda-bloco {
+  position: absolute;
+  padding: 2px 4px;
+  overflow: hidden;
+  text-align: left;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #4c1d95;
+  background: #ede9fe;
+  border: 1px solid #c4b5fd;
+  border-left: 4px solid #8b5cf6;
+  border-radius: 6px;
+}
+
+.agenda-bloco:hover,
+.agenda-item:hover { filter: brightness(0.95); }
+
+.agenda-celula {
+  min-height: 110px;
+  padding: 6px;
+  border-left: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.agenda-celula.agenda-fora { background: #f9fafb; opacity: 0.6; }
+.agenda-celula.agenda-hoje { background: #faf5ff; }
+
+.agenda-item {
+  display: block;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 1px 4px;
+  font-size: 0.75rem;
+  text-align: left;
+  color: #4c1d95;
+  background: #ede9fe;
+  border: 0;
+  border-radius: 4px;
+}
+
+.agenda-cancelado { text-decoration: line-through; opacity: 0.6; }

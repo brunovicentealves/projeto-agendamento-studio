@@ -129,7 +129,11 @@ import {
             </button>
           </div>
 
-          <div *ngIf="sucesso()" class="alert alert-success mt-3 text-center">{{ sucesso() }}</div>
+          <div *ngIf="sucesso()" class="alert alert-success mt-3 text-center">
+            {{ sucesso() }}
+            <a *ngIf="ultimoAgendamento() as criado" id="ver-na-agenda" class="alert-link ms-1"
+               routerLink="/agendamentos/calendario" [queryParams]="{ data: criado.data }">Ver na agenda</a>
+          </div>
           <div *ngIf="erro()" class="alert alert-danger mt-3 text-center">{{ erro() }}</div>
         </form>
       </div>
@@ -161,6 +165,8 @@ export class CadastroAgendamentoComponent implements OnInit {
   readonly salvando = signal(false);
   readonly sucesso = signal('');
   readonly erro = signal('');
+  /** Último agendamento criado: o link "Ver na agenda" abre a semana dele. */
+  readonly ultimoAgendamento = signal<Agendamento | null>(null);
 
   /** Resumo recalculado a cada mudança no formulário. */
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
@@ -234,6 +240,7 @@ export class CadastroAgendamentoComponent implements OnInit {
     ).subscribe({
       next: (agendamento) => {
         this.sucesso.set(this.resumo(agendamento));
+        this.ultimoAgendamento.set(agendamento);
         // mantém cliente e data para agendar o próximo atendimento mais rápido
         this.form.patchValue({ horario: '', procedimentoIds: [] });
         this.form.controls.horario.markAsUntouched();

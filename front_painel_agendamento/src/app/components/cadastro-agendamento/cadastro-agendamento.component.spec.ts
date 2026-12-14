@@ -158,7 +158,10 @@ describe('CadastroAgendamentoComponent', () => {
 
     expect(agendamentoService.agendar).toHaveBeenCalledWith(
       { clienteId: 'c1', data: amanha, horario: '14:00', procedimentoIds: ['p1'] });
-    expect(component.sucesso()).toBe('Agendado! Maria Silva em 16/12/2026, das 14:00 às 14:45.');    // mantém cliente e data, limpa horário e procedimentos para o próximo
+    expect(component.sucesso()).toBe('Agendado! Maria Silva em 16/12/2026, das 14:00 às 14:45.');
+    expect(component.ultimoAgendamento()).toEqual(criado);
+    expect(texto()).toContain('Ver na agenda');
+    // mantém cliente e data, limpa horário e procedimentos para o próximo
     expect(component.form.getRawValue()).toEqual({ clienteId: 'c1', data: amanha, horario: '', procedimentoIds: [] });
   });
 
