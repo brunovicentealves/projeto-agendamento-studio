@@ -7,6 +7,7 @@ import com.example.agendamento.config.RegrasAgendamento;
 import com.example.agendamento.dto.AgendamentoRequest;
 import com.example.agendamento.dto.AgendamentoResponse;
 import com.example.agendamento.exception.ConflitoHorarioException;
+import com.example.agendamento.exception.PeriodoInvalidoException;
 import com.example.agendamento.exception.RecursoNaoEncontradoException;
 import com.example.agendamento.exception.RegraNegocioException;
 import com.example.agendamento.model.Agendamento;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,9 @@ import java.util.Optional;
 public class AgendamentoService {
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Sort ORDEM_DATA_HORARIO = Sort.by("data", "horarioInicio");
+    /** Limite da consulta por período: cobre a visão de um mês do calendário com folga. */
+    static final int MAXIMO_DIAS_PERIODO = 62;
 
     private final AgendamentoRepository repository;
     private final CadastroClient cadastroClient;
@@ -102,9 +107,30 @@ public class AgendamentoService {
         } else if (temCliente) {
             agendamentos = repository.findByClienteIdOrderByDataAscHorarioInicioAsc(clienteId.trim());
         } else {
-            agendamentos = repository.findAll(Sort.by("data", "horarioInicio"));
+            agendamentos = repository.findAll(ORDEM_DATA_HORARIO);
         }
         return agendamentos.stream().map(AgendamentoResponse::from).toList();
+    }
+
+    /**
+     * Agendamentos feitos pelo usuário logado entre {@code inicio} e {@code fim} (inclusive),
+     * em ordem de data e horário. Usado pelo calendário do front.
+     */
+    public List<AgendamentoResponse> meusAgendamentos(String usuarioLogin, LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        return repository.buscarDoUsuarioNoPeriodo(usuarioLogin, inicio, fim, ORDEM_DATA_HORARIO).stream()
+                .map(AgendamentoResponse::from)
+                .toList();
+    }
+
+    private void validarPeriodo(LocalDate inicio, LocalDate fim) {
+        if (inicio.isAfter(fim)) {
+            throw new PeriodoInvalidoException("A data de início não pode ser depois da data de fim.");
+        }
+        if (ChronoUnit.DAYS.between(inicio, fim) + 1 > MAXIMO_DIAS_PERIODO) {
+            throw new PeriodoInvalidoException(
+                    "O período pode ter no máximo " + MAXIMO_DIAS_PERIODO + " dias.");
+        }
     }
 
     private void validarQuantidade(List<String> procedimentoIds) {

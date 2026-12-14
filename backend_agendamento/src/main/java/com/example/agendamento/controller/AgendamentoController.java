@@ -41,6 +41,20 @@ public class AgendamentoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.agendar(request, authentication.getName()));
     }
 
+    @GetMapping("/meus")
+    @Operation(summary = "Meus agendamentos no período",
+            description = "Agendamentos feitos pelo usuário do token JWT entre inicio e fim (inclusive), "
+                    + "em ordem de data e horário. Período de no máximo 62 dias. "
+                    + "Respostas: 200, 400 (datas ausentes, formato errado, início depois do fim ou período longo), 401.")
+    public ResponseEntity<List<AgendamentoResponse>> meusAgendamentos(
+            @Parameter(example = "2026-12-01")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @Parameter(example = "2026-12-31")
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            Authentication authentication) {
+        return ResponseEntity.ok(service.meusAgendamentos(authentication.getName(), inicio, fim));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consultar agendamento pelo id")
     public ResponseEntity<AgendamentoResponse> buscarPorId(@PathVariable String id) {

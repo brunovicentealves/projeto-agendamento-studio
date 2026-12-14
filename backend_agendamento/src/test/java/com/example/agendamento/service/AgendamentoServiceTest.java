@@ -7,6 +7,7 @@ import com.example.agendamento.config.RegrasAgendamento;
 import com.example.agendamento.dto.AgendamentoRequest;
 import com.example.agendamento.dto.AgendamentoResponse;
 import com.example.agendamento.exception.ConflitoHorarioException;
+import com.example.agendamento.exception.PeriodoInvalidoException;
 import com.example.agendamento.exception.RecursoNaoEncontradoException;
 import com.example.agendamento.exception.RegraNegocioException;
 import com.example.agendamento.model.Agendamento;
@@ -243,6 +244,48 @@ class AgendamentoServiceTest {
         ArgumentCaptor<Sort> ordem = ArgumentCaptor.forClass(Sort.class);
         verify(repository).findAll(ordem.capture());
         assertThat(ordem.getValue()).isEqualTo(Sort.by("data", "horarioInicio"));
+    }
+
+    // ---------- meus agendamentos no período ----------
+
+    @Test
+    void meusAgendamentosBuscaSoDoUsuarioNoPeriodoEmOrdem() {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        LocalDate fim = LocalDate.of(2026, 12, 31);
+        when(repository.buscarDoUsuarioNoPeriodo("recepcao", inicio, fim, Sort.by("data", "horarioInicio")))
+                .thenReturn(List.of(existente(LocalTime.of(9, 0), LocalTime.of(10, 0))));
+
+        List<AgendamentoResponse> resposta = service.meusAgendamentos("recepcao", inicio, fim);
+
+        assertThat(resposta).extracting(AgendamentoResponse::id).containsExactly("existente");
+        verify(repository).buscarDoUsuarioNoPeriodo("recepcao", inicio, fim, Sort.by("data", "horarioInicio"));
+    }
+
+    @Test
+    void meusAgendamentosAceitaUmDiaSoEOLimiteExatoDe62Dias() {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        when(repository.buscarDoUsuarioNoPeriodo(any(), any(), any(), any())).thenReturn(List.of());
+
+        assertThat(service.meusAgendamentos("recepcao", inicio, inicio)).isEmpty();
+        assertThat(service.meusAgendamentos("recepcao", inicio, inicio.plusDays(61))).isEmpty();
+    }
+
+    @Test
+    void meusAgendamentosComInicioDepoisDoFimLancaPeriodoInvalido() {
+        assertThatThrownBy(() -> service.meusAgendamentos("recepcao", AMANHA, AMANHA.minusDays(1)))
+                .isInstanceOf(PeriodoInvalidoException.class)
+                .hasMessage("A data de início não pode ser depois da data de fim.");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void meusAgendamentosComMaisDe62DiasLancaPeriodoInvalido() {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+
+        assertThatThrownBy(() -> service.meusAgendamentos("recepcao", inicio, inicio.plusDays(62)))
+                .isInstanceOf(PeriodoInvalidoException.class)
+                .hasMessage("O período pode ter no máximo 62 dias.");
+        verifyNoInteractions(repository);
     }
 
     private static Agendamento existente(LocalTime inicio, LocalTime fim) {
