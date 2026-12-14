@@ -34,7 +34,11 @@ import { AuthService } from '../../../services/auth.service';
                 <i class="bi bi-scissors me-1"></i> Procedimentos
               </a>
             </li>
-          </ul>
+            <li class="nav-item">
+              <a class="btn btn-nav" routerLink="/agendamentos/novo" [class.active]="areaAgendar()" (click)="closeMenu()">
+                <i class="bi bi-calendar-plus me-1"></i> Agendar
+              </a>
+            </li>          </ul>
 
           <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 mt-3 mt-lg-0 pb-2 pb-lg-0">
             <span class="navbar-text text-white d-flex align-items-center">
@@ -92,6 +96,11 @@ export class NavbarComponent {
   /** Destaca "Procedimentos" na listagem e no cadastro de procedimento. */
   areaProcedimentos(): boolean {
     return this.router.url.startsWith('/procedimentos') || this.router.url.startsWith('/cadastro-procedimento');
+  }
+
+  /** Destaca "Agendar" no cadastro de agendamento. */
+  areaAgendar(): boolean {
+    return this.router.url.startsWith('/agendamentos/novo');
   }
 
   toggleMenu(): void {

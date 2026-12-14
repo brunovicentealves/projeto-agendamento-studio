@@ -7,6 +7,7 @@ import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-p
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
 import { ProcedimentosListaComponent } from './components/procedimentos-lista/procedimentos-lista.component';
 import { CadastroProcedimentoComponent } from './components/cadastro-procedimento/cadastro-procedimento.component';
+import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/cadastro-agendamento.component';
 import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
@@ -17,6 +18,7 @@ const routes: Routes = [
   { path: 'cadastro-pessoa', component: CadastroPessoaComponent, canActivate: [authGuard] },
   { path: 'procedimentos', component: ProcedimentosListaComponent, canActivate: [authGuard] },
   { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent, canActivate: [authGuard] },
+  { path: 'agendamentos/novo', component: CadastroAgendamentoComponent, canActivate: [authGuard] },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

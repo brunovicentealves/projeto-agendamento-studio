@@ -12,6 +12,7 @@ import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-p
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
 import { ProcedimentosListaComponent } from './components/procedimentos-lista/procedimentos-lista.component';
 import { CadastroProcedimentoComponent } from './components/cadastro-procedimento/cadastro-procedimento.component';
+import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/cadastro-agendamento.component';
 import { MascaraDirective } from './shared/mascara.directive';
 import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
 import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
@@ -30,6 +31,7 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     MascaraDirective,
     ProcedimentosListaComponent,
     CadastroProcedimentoComponent,
+    CadastroAgendamentoComponent,
     PaginacaoComponent,
     MoedaPipe,
     DuracaoPipe
