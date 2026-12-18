@@ -166,6 +166,10 @@ describe('CalendarioComponent', () => {
   });
 
   describe('cancelamento', () => {
+    // "hoje" fixo em 15/12/2026: os agendamentos de exemplo (16 e 17/12) ainda podem ser cancelados
+    beforeEach(() => jasmine.clock().install().mockDate(new Date(2026, 11, 15, 10, 0)));
+    afterEach(() => jasmine.clock().uninstall());
+
     const abrirDetalhes = () => {
       iniciar();
       component.abrir(component.agendamentos()[0]);
@@ -224,6 +228,22 @@ describe('CalendarioComponent', () => {
       expect(elemento().querySelector('#erro-cancelamento')?.textContent).toContain('Status atual: CANCELADO');
       expect(component.selecionado()?.status).toBe('AGENDADO');
       expect(component.cancelando()).toBeFalse();
+    });
+
+    it('no próprio dia do agendamento ainda mostra o botão Cancelar', () => {
+      jasmine.clock().mockDate(new Date(2026, 11, 16, 22, 0));
+      abrirDetalhes();
+
+      expect(elemento().querySelector('#botao-cancelar')).not.toBeNull();
+    });
+
+    it('depois que a data do agendamento passou, esconde o botão Cancelar', () => {
+      jasmine.clock().mockDate(new Date(2026, 11, 17, 8, 0));
+      abrirDetalhes();
+
+      expect(component.podeCancelar(component.selecionado()!)).toBeFalse();
+      expect(elemento().querySelector('#botao-cancelar')).toBeNull();
+      expect(elemento().querySelector('.modal .badge')?.textContent).toContain('AGENDADO');
     });
 
     it('não fecha o modal enquanto o cancelamento está em andamento', () => {

@@ -287,6 +287,18 @@ class AgendamentoServiceTest {
         verify(repository, never()).save(any());
     }
 
+    @Test
+    void cancelarAgendamentoDeDataQueJaPassouLancaRegraNegocioENaoSalva() {
+        Agendamento deOntem = existente(LocalTime.of(9, 0), LocalTime.of(10, 0));
+        deOntem.setData(LocalDate.of(2026, 12, 9));
+        when(repository.findById("existente")).thenReturn(Optional.of(deOntem));
+
+        assertThatThrownBy(() -> service.cancelar("existente", "recepcao"))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("data que já passou");
+        verify(repository, never()).save(any());
+    }
+
     // ---------- meus agendamentos no período ----------
 
     @Test

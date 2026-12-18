@@ -60,7 +60,8 @@ public class AgendamentoController {
     @Operation(summary = "Cancelar agendamento",
             description = "Muda o status para CANCELADO sem excluir do banco (fica no histórico) e registra "
                     + "quem cancelou (login do token JWT) e quando. "
-                    + "Respostas: 200 cancelado, 401, 404 não encontrado, 422 já cancelado ou concluído.")
+                    + "Só é possível cancelar até o dia do agendamento (inclusive). "
+                    + "Respostas: 200 cancelado, 401, 404 não encontrado, 422 já cancelado, concluído ou data já passou.")
     public ResponseEntity<AgendamentoResponse> cancelar(@PathVariable String id, Authentication authentication) {
         return ResponseEntity.ok(service.cancelar(id, authentication.getName()));
     }

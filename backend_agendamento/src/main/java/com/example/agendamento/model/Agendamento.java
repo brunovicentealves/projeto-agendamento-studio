@@ -63,12 +63,17 @@ public class Agendamento {
 
     /**
      * Cancela o agendamento sem apagá-lo: muda o status para CANCELADO e registra quem e quando.
-     * Só um agendamento ainda AGENDADO pode ser cancelado (concluído ou já cancelado, não).
+     * Só um agendamento ainda AGENDADO pode ser cancelado (concluído ou já cancelado, não),
+     * e só até o dia do agendamento, inclusive: depois que a data passou, fica como está.
      */
     public void cancelar(String usuarioLogin, LocalDateTime momento) {
         if (status != StatusAgendamento.AGENDADO) {
             throw new RegraNegocioException(
                     "Só é possível cancelar um agendamento com status AGENDADO. Status atual: " + status + ".");
+        }
+        if (momento.toLocalDate().isAfter(data)) {
+            throw new RegraNegocioException(
+                    "Não é possível cancelar um agendamento de data que já passou. Só dá para cancelar até o dia do agendamento.");
         }
         this.status = StatusAgendamento.CANCELADO;
         this.dataCancelamento = momento;

@@ -157,7 +157,7 @@ const ITENS_POR_DIA_NO_MES = 3;
             </div>
             <div class="modal-footer">
               <ng-container *ngIf="!confirmandoCancelamento(); else botoesConfirmacao">
-                <button type="button" id="botao-cancelar" *ngIf="agendamento.status === 'AGENDADO'"
+                <button type="button" id="botao-cancelar" *ngIf="podeCancelar(agendamento)"
                         class="btn btn-outline-danger me-auto" (click)="pedirCancelamento()">
                   <i class="bi bi-x-circle me-1"></i> Cancelar agendamento
                 </button>
@@ -285,6 +285,11 @@ export class CalendarioComponent implements OnInit {
     }
     this.limparCancelamento();
     this.selecionado.set(null);
+  }
+
+  /** Só AGENDADO e só até o dia do agendamento (inclusive), a mesma regra do backend. */
+  podeCancelar(agendamento: Agendamento): boolean {
+    return agendamento.status === 'AGENDADO' && agendamento.data >= this.diaDeHoje;
   }
 
   /** Primeiro clique em "Cancelar agendamento": só pede confirmação. */
