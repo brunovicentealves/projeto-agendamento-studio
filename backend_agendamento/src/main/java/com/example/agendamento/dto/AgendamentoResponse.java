@@ -23,7 +23,9 @@ public record AgendamentoResponse(
         BigDecimal valorTotal,
         String usuarioLogin,
         StatusAgendamento status,
-        LocalDateTime dataCriacao) {
+        LocalDateTime dataCriacao,
+        LocalDateTime dataCancelamento,
+        String canceladoPor) {
 
     public static AgendamentoResponse from(Agendamento agendamento) {
         return new AgendamentoResponse(
@@ -38,6 +40,8 @@ public record AgendamentoResponse(
                 agendamento.getValorTotal(),
                 agendamento.getUsuarioLogin(),
                 agendamento.getStatus(),
-                agendamento.getDataCriacao());
+                agendamento.getDataCriacao(),
+                agendamento.getDataCancelamento(),
+                agendamento.getCanceladoPor());
     }
 }

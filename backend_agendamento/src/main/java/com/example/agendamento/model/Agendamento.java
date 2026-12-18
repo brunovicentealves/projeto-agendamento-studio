@@ -1,5 +1,6 @@
 package com.example.agendamento.model;
 
+import com.example.agendamento.exception.RegraNegocioException;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -53,4 +54,24 @@ public class Agendamento {
     private StatusAgendamento status;
 
     private LocalDateTime dataCriacao;
+
+    /** Quando foi cancelado (nulo enquanto não for). O registro fica no banco para o histórico. */
+    private LocalDateTime dataCancelamento;
+
+    /** Login (usuário do token JWT) de quem cancelou. */
+    private String canceladoPor;
+
+    /**
+     * Cancela o agendamento sem apagá-lo: muda o status para CANCELADO e registra quem e quando.
+     * Só um agendamento ainda AGENDADO pode ser cancelado (concluído ou já cancelado, não).
+     */
+    public void cancelar(String usuarioLogin, LocalDateTime momento) {
+        if (status != StatusAgendamento.AGENDADO) {
+            throw new RegraNegocioException(
+                    "Só é possível cancelar um agendamento com status AGENDADO. Status atual: " + status + ".");
+        }
+        this.status = StatusAgendamento.CANCELADO;
+        this.dataCancelamento = momento;
+        this.canceladoPor = usuarioLogin;
+    }
 }

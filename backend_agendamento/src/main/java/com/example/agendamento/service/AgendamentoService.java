@@ -35,7 +35,8 @@ import java.util.Optional;
  *   <li>o cliente e todos os procedimentos precisam existir no backend_cadastro;</li>
  *   <li>não se agenda no passado;</li>
  *   <li>o atendimento inteiro (soma dos tempos) cabe no horário de funcionamento;</li>
- *   <li>o cliente não pode ter dois agendamentos com horários sobrepostos.</li>
+ *   <li>o cliente não pode ter dois agendamentos com horários sobrepostos;</li>
+ *   <li>cancelar não apaga: o agendamento fica no banco com status CANCELADO (histórico).</li>
  * </ul>
  */
 @Service
@@ -91,9 +92,17 @@ public class AgendamentoService {
     }
 
     public AgendamentoResponse buscarPorId(String id) {
-        return repository.findById(id)
-                .map(AgendamentoResponse::from)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado: " + id));
+        return AgendamentoResponse.from(buscarAgendamento(id));
+    }
+
+    /**
+     * Cancela o agendamento mantendo o registro para histórico (não exclui do banco).
+     * A regra de quem pode ser cancelado fica no próprio {@link Agendamento#cancelar}.
+     */
+    public AgendamentoResponse cancelar(String id, String usuarioLogin) {
+        Agendamento agendamento = buscarAgendamento(id);
+        agendamento.cancelar(usuarioLogin, LocalDateTime.now(clock));
+        return AgendamentoResponse.from(repository.save(agendamento));
     }
 
     /** Consulta por data e/ou cliente (os dois são opcionais), em ordem de data e horário. */
@@ -121,6 +130,11 @@ public class AgendamentoService {
         return repository.buscarDoUsuarioNoPeriodo(usuarioLogin, inicio, fim, ORDEM_DATA_HORARIO).stream()
                 .map(AgendamentoResponse::from)
                 .toList();
+    }
+
+    private Agendamento buscarAgendamento(String id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado: " + id));
     }
 
     private void validarPeriodo(LocalDate inicio, LocalDate fim) {

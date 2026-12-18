@@ -143,9 +143,35 @@ const ITENS_POR_DIA_NO_MES = 3;
                 <span>Total ({{ agendamento.duracaoTotalMinutos | duracao }})</span>
                 <span id="detalhe-valor">{{ agendamento.valorTotal | moeda }}</span>
               </div>
+              <p *ngIf="agendamento.status === 'CANCELADO' && agendamento.dataCancelamento" id="detalhe-cancelamento"
+                 class="small text-danger mt-3 mb-0">
+                <i class="bi bi-x-circle me-1"></i> Cancelado em {{ dataHora(agendamento.dataCancelamento) }}<ng-container
+                  *ngIf="agendamento.canceladoPor"> por {{ agendamento.canceladoPor }}</ng-container>
+              </p>
+              <div *ngIf="confirmandoCancelamento()" id="confirmar-cancelamento" class="alert alert-warning mt-3 mb-0">
+                Cancelar este agendamento? Ele não será apagado: fica no histórico com o status CANCELADO.
+              </div>
+              <div *ngIf="erroCancelamento()" id="erro-cancelamento" class="alert alert-danger mt-3 mb-0">
+                {{ erroCancelamento() }}
+              </div>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" (click)="fechar()">Fechar</button>
+              <ng-container *ngIf="!confirmandoCancelamento(); else botoesConfirmacao">
+                <button type="button" id="botao-cancelar" *ngIf="agendamento.status === 'AGENDADO'"
+                        class="btn btn-outline-danger me-auto" (click)="pedirCancelamento()">
+                  <i class="bi bi-x-circle me-1"></i> Cancelar agendamento
+                </button>
+                <button type="button" class="btn btn-secondary" (click)="fechar()">Fechar</button>
+              </ng-container>
+              <ng-template #botoesConfirmacao>
+                <button type="button" class="btn btn-secondary" [disabled]="cancelando()"
+                        (click)="desistirDoCancelamento()">Voltar</button>
+                <button type="button" id="botao-confirmar-cancelamento" class="btn btn-danger" [disabled]="cancelando()"
+                        (click)="confirmarCancelamento(agendamento)">
+                  <span *ngIf="cancelando()" class="spinner-border spinner-border-sm me-1"></span>
+                  Sim, cancelar
+                </button>
+              </ng-template>
             </div>
           </div>
         </div>
@@ -174,6 +200,9 @@ export class CalendarioComponent implements OnInit {
   readonly carregando = signal(false);
   readonly erro = signal('');
   readonly selecionado = signal<Agendamento | null>(null);
+  readonly confirmandoCancelamento = signal(false);
+  readonly cancelando = signal(false);
+  readonly erroCancelamento = signal('');
 
   readonly agendamentosPorDia = computed(() => porDia(this.agendamentos()));
   readonly blocosPorDia = computed(() => {
@@ -246,11 +275,47 @@ export class CalendarioComponent implements OnInit {
   }
 
   abrir(agendamento: Agendamento): void {
+    this.limparCancelamento();
     this.selecionado.set(agendamento);
   }
 
   fechar(): void {
+    if (this.cancelando()) {
+      return; // não fecha no meio da chamada à API
+    }
+    this.limparCancelamento();
     this.selecionado.set(null);
+  }
+
+  /** Primeiro clique em "Cancelar agendamento": só pede confirmação. */
+  pedirCancelamento(): void {
+    this.erroCancelamento.set('');
+    this.confirmandoCancelamento.set(true);
+  }
+
+  desistirDoCancelamento(): void {
+    this.confirmandoCancelamento.set(false);
+  }
+
+  /** Cancela na API (não exclui) e atualiza o agendamento na tela: o selo muda para CANCELADO. */
+  confirmarCancelamento(agendamento: Agendamento): void {
+    this.cancelando.set(true);
+    this.erroCancelamento.set('');
+    this.agendamentoService.cancelar(agendamento.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: cancelado => {
+          this.agendamentos.update(lista => lista.map(a => a.id === cancelado.id ? cancelado : a));
+          this.selecionado.set(cancelado);
+          this.cancelando.set(false);
+          this.confirmandoCancelamento.set(false);
+        },
+        error: (erro: HttpErrorResponse) => {
+          this.erroCancelamento.set(mensagemDeCancelamento(erro));
+          this.cancelando.set(false);
+          this.confirmandoCancelamento.set(false);
+        }
+      });
   }
 
   nomesDosProcedimentos(agendamento: Agendamento): string {
@@ -263,7 +328,19 @@ export class CalendarioComponent implements OnInit {
   }
 
   classeDoStatus(status: Agendamento['status']): string {
-    return { AGENDADO: 'text-bg-primary', CONCLUIDO: 'text-bg-success', CANCELADO: 'text-bg-secondary' }[status];
+    return { AGENDADO: 'text-bg-primary', CONCLUIDO: 'text-bg-success', CANCELADO: 'text-bg-danger' }[status];
+  }
+
+  /** "2026-12-18T13:27:00.123" -> "18/12/2026 às 13:27" */
+  dataHora(iso: string): string {
+    const [data, hora = ''] = iso.split('T');
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano} às ${hora.slice(0, 5)}`;
+  }
+
+  private limparCancelamento(): void {
+    this.confirmandoCancelamento.set(false);
+    this.erroCancelamento.set('');
   }
 
   private irPara(referencia: string): void {
@@ -284,6 +361,14 @@ export class CalendarioComponent implements OnInit {
     const anoDoInicio = de.getFullYear() === ate.getFullYear() ? '' : ` de ${de.getFullYear()}`;
     return `${de.getDate()}${mesDoInicio}${anoDoInicio} a ${ate.getDate()} de ${MESES[ate.getMonth()]} de ${ate.getFullYear()}`;
   }
+}
+
+/** Mensagem para o usuário quando o cancelamento falha. */
+export function mensagemDeCancelamento(erro: HttpErrorResponse): string {
+  if (erro.status === 0) {
+    return 'Não foi possível falar com o servidor de agendamento. Verifique a conexão e tente novamente.';
+  }
+  return erro.error?.mensagem || 'Não foi possível cancelar o agendamento. Tente novamente.';
 }
 
 /** Mensagem para o usuário quando a agenda não carrega. */

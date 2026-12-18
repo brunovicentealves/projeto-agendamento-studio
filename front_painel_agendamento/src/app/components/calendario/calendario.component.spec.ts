@@ -34,7 +34,7 @@ describe('CalendarioComponent', () => {
 
   beforeEach(() => {
     queryParams = { data: '2026-12-16' };
-    service = jasmine.createSpyObj<AgendamentoService>('AgendamentoService', ['meusAgendamentos', 'agendar']);
+    service = jasmine.createSpyObj<AgendamentoService>('AgendamentoService', ['meusAgendamentos', 'agendar', 'cancelar']);
     service.meusAgendamentos.and.returnValue(of([
       agendamento('a', '2026-12-16', '14:00', '14:45'),
       agendamento('b', '2026-12-17', '10:00', '10:45')
@@ -163,5 +163,77 @@ describe('CalendarioComponent', () => {
     const blocos = Array.from(elemento().querySelectorAll<HTMLElement>('[data-dia="2026-12-16"] .agenda-bloco'));
     expect(blocos.map(b => b.style.width)).toEqual(['50%', '50%']);
     expect(blocos.map(b => b.style.left)).toEqual(['0%', '50%']);
+  });
+
+  describe('cancelamento', () => {
+    const abrirDetalhes = () => {
+      iniciar();
+      component.abrir(component.agendamentos()[0]);
+    };
+    const cancelado = (): Agendamento => ({
+      ...agendamento('a', '2026-12-16', '14:00', '14:45'),
+      status: 'CANCELADO', canceladoPor: 'recepcao', dataCancelamento: '2026-12-15T09:30:00'
+    });
+
+    it('agendamento AGENDADO mostra o botão Cancelar e o selo roxo (primary)', () => {
+      abrirDetalhes();
+
+      expect(elemento().querySelector('#botao-cancelar')).not.toBeNull();
+      expect(elemento().querySelector('.modal .badge')?.classList).toContain('text-bg-primary');
+    });
+
+    it('pede confirmação antes de cancelar e "Voltar" desiste sem chamar a API', () => {
+      abrirDetalhes();
+
+      (elemento().querySelector('#botao-cancelar') as HTMLButtonElement).click();
+      expect(elemento().querySelector('#confirmar-cancelamento')?.textContent).toContain('não será apagado');
+      expect(service.cancelar).not.toHaveBeenCalled();
+
+      component.desistirDoCancelamento();
+      expect(elemento().querySelector('#confirmar-cancelamento')).toBeNull();
+      expect(service.cancelar).not.toHaveBeenCalled();
+    });
+
+    it('confirmar cancela na API, mantém o agendamento na agenda e o selo fica vermelho', () => {
+      service.cancelar.and.returnValue(of(cancelado()));
+      abrirDetalhes();
+
+      component.pedirCancelamento();
+      (elemento().querySelector('#botao-confirmar-cancelamento') as HTMLButtonElement).click();
+
+      expect(service.cancelar).toHaveBeenCalledOnceWith('a');
+      const badge = elemento().querySelector('.modal .badge')!;
+      expect(badge.textContent).toContain('CANCELADO');
+      expect(badge.classList).toContain('text-bg-danger');
+      expect(elemento().querySelector('#botao-cancelar')).toBeNull();
+      expect(elemento().querySelector('#detalhe-cancelamento')?.textContent).toContain('15/12/2026 às 09:30 por recepcao');
+      // continua na grade (histórico), riscado
+      expect(component.agendamentos().length).toBe(2);
+      expect(elemento().querySelector('[data-dia="2026-12-16"] .agenda-bloco')?.classList).toContain('agenda-cancelado');
+    });
+
+    it('erro da API aparece no modal e o agendamento continua AGENDADO', () => {
+      service.cancelar.and.returnValue(throwError(() => new HttpErrorResponse({
+        status: 422, error: { mensagem: 'Só é possível cancelar um agendamento com status AGENDADO. Status atual: CANCELADO.' }
+      })));
+      abrirDetalhes();
+
+      component.pedirCancelamento();
+      component.confirmarCancelamento(component.selecionado()!);
+
+      expect(elemento().querySelector('#erro-cancelamento')?.textContent).toContain('Status atual: CANCELADO');
+      expect(component.selecionado()?.status).toBe('AGENDADO');
+      expect(component.cancelando()).toBeFalse();
+    });
+
+    it('não fecha o modal enquanto o cancelamento está em andamento', () => {
+      service.cancelar.and.returnValue(new Subject<Agendamento>());
+      abrirDetalhes();
+
+      component.confirmarCancelamento(component.selecionado()!);
+      component.fechar();
+
+      expect(component.selecionado()).not.toBeNull();
+    });
   });
 });

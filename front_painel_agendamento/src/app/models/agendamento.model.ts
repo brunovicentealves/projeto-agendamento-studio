@@ -36,4 +36,8 @@ export interface Agendamento {
   usuarioLogin: string;
   status: StatusAgendamento;
   dataCriacao: string;
+  /** Preenchido quando cancelado (o agendamento continua no banco, para o histórico). */
+  dataCancelamento?: string | null;
+  /** Login de quem cancelou. */
+  canceladoPor?: string | null;
 }

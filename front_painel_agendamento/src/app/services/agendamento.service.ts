@@ -22,4 +22,12 @@ export class AgendamentoService {
     const params = new HttpParams().set('inicio', inicio).set('fim', fim);
     return this.http.get<Agendamento[]>(`${this.apiUrl}/meus`, { params });
   }
+
+  /**
+   * Cancela sem excluir: o agendamento fica com status CANCELADO, para o histórico.
+   * 200 cancelado | 404 não encontrado | 422 já cancelado ou concluído.
+   */
+  cancelar(id: string): Observable<Agendamento> {
+    return this.http.patch<Agendamento>(`${this.apiUrl}/${encodeURIComponent(id)}/cancelar`, {});
+  }
 }

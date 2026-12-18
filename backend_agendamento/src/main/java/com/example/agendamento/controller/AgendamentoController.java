@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,6 +54,15 @@ public class AgendamentoController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
             Authentication authentication) {
         return ResponseEntity.ok(service.meusAgendamentos(authentication.getName(), inicio, fim));
+    }
+
+    @PatchMapping("/{id}/cancelar")
+    @Operation(summary = "Cancelar agendamento",
+            description = "Muda o status para CANCELADO sem excluir do banco (fica no histórico) e registra "
+                    + "quem cancelou (login do token JWT) e quando. "
+                    + "Respostas: 200 cancelado, 401, 404 não encontrado, 422 já cancelado ou concluído.")
+    public ResponseEntity<AgendamentoResponse> cancelar(@PathVariable String id, Authentication authentication) {
+        return ResponseEntity.ok(service.cancelar(id, authentication.getName()));
     }
 
     @GetMapping("/{id}")
