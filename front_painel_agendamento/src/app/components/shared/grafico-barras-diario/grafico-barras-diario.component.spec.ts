@@ -19,8 +19,7 @@ describe('GraficoBarrasDiarioComponent', () => {
     TestBed.configureTestingModule({ declarations: [GraficoBarrasDiarioComponent] });
     fixture = TestBed.createComponent(GraficoBarrasDiarioComponent);
     fixture.componentRef.setInput('pontos', pontos);
-    fixture.componentRef.setInput('unidade', 'cancelamento');
-    fixture.componentRef.setInput('unidadePlural', 'cancelamentos');
+    fixture.componentRef.setInput('descreverValor', (v: number) => `${v} ${v === 1 ? 'cancelamento' : 'cancelamentos'}`);
     fixture.componentRef.setInput('cor', 'grafico-cancelamentos');
   });
 
@@ -41,6 +40,11 @@ describe('GraficoBarrasDiarioComponent', () => {
 
     elemento().querySelector('.grafico-area')!.dispatchEvent(new Event('mouseleave'));
     expect(elemento().querySelector('.grafico-dica')).toBeNull();
+  });
+
+  it('eixo usa rótulos curtos para valores grandes', () => {
+    fixture.componentRef.setInput('pontos', [{ data: '2026-12-01', valor: 1300 }]);
+    expect(Array.from(elemento().querySelectorAll('.grafico-eixo span')).map(s => s.textContent)).toEqual(['2\u00a0mil', '1\u00a0mil', '0']);
   });
 
   it('descreve o total para leitores de tela', () => {

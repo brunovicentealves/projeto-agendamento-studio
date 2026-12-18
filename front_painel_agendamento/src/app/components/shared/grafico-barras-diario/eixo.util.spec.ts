@@ -1,4 +1,4 @@
-import { topoDoEixo } from './eixo.util';
+import { formatarEixo, topoDoEixo } from './eixo.util';
 
 describe('topoDoEixo', () => {
   it('usa no mínimo 2, para a linha do meio cair num inteiro', () => {
@@ -14,5 +14,14 @@ describe('topoDoEixo', () => {
     expect(topoDoEixo([11])).toBe(20);
     expect(topoDoEixo([38])).toBe(40);
     expect(topoDoEixo([41])).toBe(100);
+  });
+});
+
+describe('formatarEixo', () => {
+  it('escreve números curtos para caber no eixo', () => {
+    expect(formatarEixo(0)).toBe('0');
+    expect(formatarEixo(400)).toBe('400');
+    expect(formatarEixo(2000)).toBe('2\u00a0mil');
+    expect(formatarEixo(1500)).toBe('1,5\u00a0mil');
   });
 });

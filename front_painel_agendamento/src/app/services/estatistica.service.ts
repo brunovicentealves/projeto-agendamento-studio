@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { EstatisticaMensal } from '../models/estatistica.model';
+import { EstatisticaMensal, FaturamentoMensal } from '../models/estatistica.model';
 
 /** Estatísticas de agendamentos para o dashboard (backend_agendamento). O token vai pelo AuthInterceptor. */
 @Injectable({
@@ -16,6 +16,12 @@ export class EstatisticaService {
   mensal(mes?: string): Observable<EstatisticaMensal> {
     const params = mes ? new HttpParams().set('mes', mes) : new HttpParams();
     return this.http.get<EstatisticaMensal>(`${this.apiUrl}/mensal`, { params });
+  }
+
+  /** Faturamento do mês (AAAA-MM) do usuário logado. Sem mês, a API usa o mês atual. */
+  meuFaturamento(mes?: string): Observable<FaturamentoMensal> {
+    const params = mes ? new HttpParams().set('mes', mes) : new HttpParams();
+    return this.http.get<FaturamentoMensal>(`${this.apiUrl}/faturamento`, { params });
   }
 
   /** Meses (AAAA-MM) que têm agendamentos, do mais recente ao mais antigo. */

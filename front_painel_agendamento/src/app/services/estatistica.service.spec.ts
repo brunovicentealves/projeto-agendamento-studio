@@ -49,4 +49,15 @@ describe('EstatisticaService', () => {
     http.expectOne(`${API}/meses`).flush(['2026-12', '2026-10']);
     expect(meses).toEqual(['2026-12', '2026-10']);
   });
+
+  it('meuFaturamento faz GET em /faturamento, com ?mes só quando informado', () => {
+    service.meuFaturamento().subscribe();
+    const semMes = http.expectOne(r => r.url === `${API}/faturamento`);
+    expect(semMes.request.method).toBe('GET');
+    expect(semMes.request.params.has('mes')).toBeFalse();
+    semMes.flush({});
+
+    service.meuFaturamento('2026-11').subscribe();
+    http.expectOne(r => r.url === `${API}/faturamento` && r.params.get('mes') === '2026-11').flush({});
+  });
 });

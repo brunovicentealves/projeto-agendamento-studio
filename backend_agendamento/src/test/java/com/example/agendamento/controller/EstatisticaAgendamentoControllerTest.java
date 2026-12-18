@@ -3,10 +3,13 @@ package com.example.agendamento.controller;
 import com.example.agendamento.config.SecurityConfig;
 import com.example.agendamento.dto.EstatisticaDiaria;
 import com.example.agendamento.dto.EstatisticaMensalResponse;
+import com.example.agendamento.dto.FaturamentoDiario;
+import com.example.agendamento.dto.FaturamentoMensalResponse;
 import com.example.agendamento.security.JwtAuthenticationFilter;
 import com.example.agendamento.security.JwtService;
 import com.example.agendamento.security.JwtTestTokens;
 import com.example.agendamento.service.EstatisticaAgendamentoService;
+import com.example.agendamento.service.FaturamentoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -16,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -40,6 +44,9 @@ class EstatisticaAgendamentoControllerTest {
 
     @MockBean
     private EstatisticaAgendamentoService service;
+
+    @MockBean
+    private FaturamentoService faturamentoService;
 
     private static MockHttpServletRequestBuilder autenticado(MockHttpServletRequestBuilder request) {
         return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.valid("recepcao"));
@@ -96,8 +103,38 @@ class EstatisticaAgendamentoControllerTest {
     }
 
     @Test
+    void faturamentoUsaOLoginDoTokenEOMesInformado() throws Exception {
+        when(faturamentoService.faturamentoDoMes("recepcao", NOVEMBRO)).thenReturn(new FaturamentoMensalResponse(
+                NOVEMBRO, "recepcao", new BigDecimal("250.50"), new BigDecimal("90.00"), 3,
+                List.of(new FaturamentoDiario(NOVEMBRO.atDay(1), new BigDecimal("130.50")))));
+
+        mockMvc.perform(autenticado(get(URL + "/faturamento").param("mes", "2026-11")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mes").value("2026-11"))
+                .andExpect(jsonPath("$.usuarioLogin").value("recepcao"))
+                .andExpect(jsonPath("$.totalRealizado").value(250.50))
+                .andExpect(jsonPath("$.totalPrevisto").value(90.00))
+                .andExpect(jsonPath("$.atendimentosRealizados").value(3))
+                .andExpect(jsonPath("$.dias[0].data").value("2026-11-01"))
+                .andExpect(jsonPath("$.dias[0].valor").value(130.50));
+    }
+
+    @Test
+    void faturamentoSemMesUsaOMesAtual() throws Exception {
+        YearMonth dezembro = YearMonth.of(2026, 12);
+        when(service.mesAtual()).thenReturn(dezembro);
+        when(faturamentoService.faturamentoDoMes("recepcao", dezembro)).thenReturn(new FaturamentoMensalResponse(
+                dezembro, "recepcao", BigDecimal.ZERO, BigDecimal.ZERO, 0, List.of()));
+
+        mockMvc.perform(autenticado(get(URL + "/faturamento")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mes").value("2026-12"));
+    }
+
+    @Test
     void semTokenRetorna401() throws Exception {
         mockMvc.perform(get(URL + "/mensal")).andExpect(status().isUnauthorized());
         mockMvc.perform(get(URL + "/meses")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(URL + "/faturamento")).andExpect(status().isUnauthorized());
     }
 }

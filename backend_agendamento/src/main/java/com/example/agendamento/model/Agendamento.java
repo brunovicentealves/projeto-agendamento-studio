@@ -98,4 +98,9 @@ public class Agendamento {
     public int quantidadeProcedimentos() {
         return procedimentos == null ? 0 : procedimentos.size();
     }
+
+    /** Valor combinado do atendimento (zero se não houver), para somas de faturamento. */
+    public BigDecimal valorOuZero() {
+        return valorTotal == null ? BigDecimal.ZERO : valorTotal;
+    }
 }
