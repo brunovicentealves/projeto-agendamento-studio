@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -35,8 +36,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErroResponse> handleParametroInvalido(MethodArgumentTypeMismatchException ex) {
-        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName()
-                + ". Use data no formato 2026-12-20.");
+        String exemplo = YearMonth.class.equals(ex.getRequiredType()) ? "mês no formato 2026-12" : "data no formato 2026-12-20";
+        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName() + ". Use " + exemplo + ".");
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

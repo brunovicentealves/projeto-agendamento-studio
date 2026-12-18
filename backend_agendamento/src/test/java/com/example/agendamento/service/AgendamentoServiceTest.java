@@ -246,6 +246,59 @@ class AgendamentoServiceTest {
         assertThat(ordem.getValue()).isEqualTo(Sort.by("data", "horarioInicio"));
     }
 
+    // ---------- cancelamento ----------
+
+    @Test
+    void cancelarMantemNoBancoComStatusCanceladoEQuemCancelou() {
+        when(repository.findById("existente")).thenReturn(Optional.of(existente(LocalTime.of(9, 0), LocalTime.of(10, 0))));
+        when(repository.save(any(Agendamento.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AgendamentoResponse resposta = service.cancelar("existente", "recepcao");
+
+        assertThat(resposta.status()).isEqualTo(StatusAgendamento.CANCELADO);
+        assertThat(resposta.canceladoPor()).isEqualTo("recepcao");
+        assertThat(resposta.dataCancelamento()).isEqualTo(LocalDateTime.of(2026, 12, 10, 9, 0));
+        ArgumentCaptor<Agendamento> salvo = ArgumentCaptor.forClass(Agendamento.class);
+        verify(repository).save(salvo.capture());
+        assertThat(salvo.getValue().getId()).isEqualTo("existente");
+        assertThat(salvo.getValue().getStatus()).isEqualTo(StatusAgendamento.CANCELADO);
+        verify(repository, never()).delete(any());
+        verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    void cancelarInexistenteLancaNaoEncontrado() {
+        when(repository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.cancelar("x", "recepcao"))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Agendamento não encontrado: x");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cancelarJaCanceladoLancaRegraNegocioENaoSalva() {
+        Agendamento cancelado = existente(LocalTime.of(9, 0), LocalTime.of(10, 0));
+        cancelado.setStatus(StatusAgendamento.CANCELADO);
+        when(repository.findById("existente")).thenReturn(Optional.of(cancelado));
+
+        assertThatThrownBy(() -> service.cancelar("existente", "recepcao"))
+                .isInstanceOf(RegraNegocioException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cancelarAgendamentoDeDataQueJaPassouLancaRegraNegocioENaoSalva() {
+        Agendamento deOntem = existente(LocalTime.of(9, 0), LocalTime.of(10, 0));
+        deOntem.setData(LocalDate.of(2026, 12, 9));
+        when(repository.findById("existente")).thenReturn(Optional.of(deOntem));
+
+        assertThatThrownBy(() -> service.cancelar("existente", "recepcao"))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("data que já passou");
+        verify(repository, never()).save(any());
+    }
+
     // ---------- meus agendamentos no período ----------
 
     @Test

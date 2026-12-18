@@ -63,4 +63,16 @@ describe('AgendamentoService', () => {
     http.expectOne(API).flush({ status: 409, mensagem: 'Choque' }, { status: 409, statusText: 'Conflict' });
     expect(status).toBe(409);
   });
+
+  it('cancelar faz PATCH em /{id}/cancelar e devolve o agendamento com status CANCELADO', () => {
+    const cancelado: Agendamento = { ...agendamento, status: 'CANCELADO', canceladoPor: 'recepcao', dataCancelamento: '2026-12-14T10:00:00' };
+    let resposta: Agendamento | undefined;
+
+    service.cancelar('ag1').subscribe(a => resposta = a);
+
+    const req = http.expectOne(`${API}/ag1/cancelar`);
+    expect(req.request.method).toBe('PATCH');
+    req.flush(cancelado);
+    expect(resposta).toEqual(cancelado);
+  });
 });

@@ -36,6 +36,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,7 +72,7 @@ class AgendamentoControllerTest {
                 List.of(new ProcedimentoAgendado("p1", "Corte", new BigDecimal("80.00"), 45),
                         new ProcedimentoAgendado("p2", "Escova", new BigDecimal("50.50"), 30)),
                 DIA, LocalTime.of(14, 0), LocalTime.of(15, 15), 75, new BigDecimal("130.50"),
-                "recepcao", StatusAgendamento.AGENDADO, LocalDateTime.of(2026, 12, 10, 9, 0));
+                "recepcao", StatusAgendamento.AGENDADO, LocalDateTime.of(2026, 12, 10, 9, 0), null, null);
     }
 
     // ---------- cadastro ----------
@@ -262,5 +263,49 @@ class AgendamentoControllerTest {
     @Test
     void consultarSemTokenDeveRetornar401() throws Exception {
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
+    }
+
+    // ---------- cancelamento ----------
+
+    @Test
+    void cancelarDeveRetornar200ComStatusCanceladoEUsarLoginDoToken() throws Exception {
+        AgendamentoResponse a = agendamento();
+        AgendamentoResponse cancelado = new AgendamentoResponse(a.id(), a.clienteId(), a.clienteNome(), a.procedimentos(),
+                a.data(), a.horarioInicio(), a.horarioFim(), a.duracaoTotalMinutos(), a.valorTotal(), a.usuarioLogin(),
+                StatusAgendamento.CANCELADO, a.dataCriacao(), LocalDateTime.of(2026, 12, 10, 10, 0), "recepcao");
+        when(service.cancelar("ag1", "recepcao")).thenReturn(cancelado);
+
+        mockMvc.perform(autenticado(patch(URL + "/ag1/cancelar")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELADO"))
+                .andExpect(jsonPath("$.canceladoPor").value("recepcao"));
+
+        verify(service).cancelar("ag1", "recepcao");
+    }
+
+    @Test
+    void cancelarInexistenteDeveRetornar404() throws Exception {
+        when(service.cancelar("x", "recepcao")).thenThrow(new RecursoNaoEncontradoException("Agendamento não encontrado: x"));
+
+        mockMvc.perform(autenticado(patch(URL + "/x/cancelar")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cancelarJaCanceladoDeveRetornar422() throws Exception {
+        when(service.cancelar("ag1", "recepcao")).thenThrow(new RegraNegocioException(
+                "Só é possível cancelar um agendamento com status AGENDADO. Status atual: CANCELADO."));
+
+        mockMvc.perform(autenticado(patch(URL + "/ag1/cancelar")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value(
+                        "Só é possível cancelar um agendamento com status AGENDADO. Status atual: CANCELADO."));
+    }
+
+    @Test
+    void cancelarSemTokenDeveRetornar401() throws Exception {
+        mockMvc.perform(patch(URL + "/ag1/cancelar"))
+                .andExpect(status().isUnauthorized());
+        verify(service, never()).cancelar(any(), any());
     }
 }

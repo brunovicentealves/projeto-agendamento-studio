@@ -13,9 +13,11 @@ import { ClientesListaComponent } from './components/clientes-lista/clientes-lis
 import { ProcedimentosListaComponent } from './components/procedimentos-lista/procedimentos-lista.component';
 import { CadastroProcedimentoComponent } from './components/cadastro-procedimento/cadastro-procedimento.component';
 import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/cadastro-agendamento.component';
+import { CalendarioComponent } from './components/calendario/calendario.component';
 import { MascaraDirective } from './shared/mascara.directive';
 import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
 import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
+import { GraficoBarrasDiarioComponent } from './components/shared/grafico-barras-diario/grafico-barras-diario.component';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
@@ -27,11 +29,13 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     DashboardComponent,
     CadastroPessoaComponent,
     NavbarComponent,
+    GraficoBarrasDiarioComponent,
     ClientesListaComponent,
     MascaraDirective,
     ProcedimentosListaComponent,
     CadastroProcedimentoComponent,
     CadastroAgendamentoComponent,
+    CalendarioComponent,
     PaginacaoComponent,
     MoedaPipe,
     DuracaoPipe
