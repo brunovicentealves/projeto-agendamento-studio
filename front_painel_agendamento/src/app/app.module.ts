@@ -17,6 +17,7 @@ import { CalendarioComponent } from './components/calendario/calendario.componen
 import { MascaraDirective } from './shared/mascara.directive';
 import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
 import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
+import { GraficoBarrasDiarioComponent } from './components/shared/grafico-barras-diario/grafico-barras-diario.component';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
@@ -28,6 +29,7 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     DashboardComponent,
     CadastroPessoaComponent,
     NavbarComponent,
+    GraficoBarrasDiarioComponent,
     ClientesListaComponent,
     MascaraDirective,
     ProcedimentosListaComponent,

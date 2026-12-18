@@ -138,3 +138,112 @@ body {
 }
 
 .agenda-cancelado { text-decoration: line-through; opacity: 0.6; }
+
+/* ===== Dashboard: totais do mês e gráficos por dia ===== */
+.grafico-cancelamentos, .painel-marca-cancelamentos { --grafico-cor: #e8590c; }
+.grafico-realizados, .painel-marca-realizados { --grafico-cor: #8b5cf6; }
+
+.painel-numero {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.painel-marca {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--grafico-cor);
+}
+
+.painel-total {
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.painel-tabela { max-width: 520px; }
+
+.grafico {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: 150px auto;
+  column-gap: 6px;
+}
+
+.grafico-eixo {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: .7rem;
+  color: #6b7280;
+  margin: -0.45em 0;
+}
+
+.grafico-area {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-bottom: 1px solid #9ca3af;
+}
+
+/* linhas de grade no topo e no meio, bem discretas */
+.grafico-grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#eef0f3, #eef0f3) top / 100% 1px no-repeat,
+    linear-gradient(#eef0f3, #eef0f3) center / 100% 1px no-repeat;
+}
+
+/* a coluna inteira é a área de passar o mouse, maior que a barra */
+.grafico-coluna {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 4px 4px 0 0;
+  outline: none;
+}
+
+.grafico-coluna:hover,
+.grafico-coluna:focus-visible { background: #f3f4f6; }
+
+.grafico-barra {
+  position: relative;
+  width: 100%;
+  max-width: 14px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--grafico-cor);
+}
+
+.grafico-dica {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -110%);
+  z-index: 2;
+  white-space: nowrap;
+  font-size: .8rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #fff;
+  pointer-events: none;
+}
+
+.grafico-dica-esquerda { left: auto; right: 0; transform: translateY(-110%); }
+
+.grafico-dias {
+  display: flex;
+  gap: 2px;
+  font-size: .7rem;
+  color: #6b7280;
+}
+
+.grafico-dias span { flex: 1 1 0; text-align: center; }

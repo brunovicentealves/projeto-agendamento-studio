@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Repository
-public interface AgendamentoRepository extends MongoRepository<Agendamento, String> {
+public interface AgendamentoRepository extends MongoRepository<Agendamento, String>, AgendamentoRepositoryCustom {
 
     /** Agendamentos ativos do cliente no dia, para checar choque de horário. */
     List<Agendamento> findByClienteIdAndDataAndStatus(String clienteId, LocalDate data, StatusAgendamento status);
@@ -28,4 +28,12 @@ public interface AgendamentoRepository extends MongoRepository<Agendamento, Stri
      */
     @Query("{ 'usuarioLogin': ?0, 'data': { $gte: ?1, $lte: ?2 } }")
     List<Agendamento> buscarDoUsuarioNoPeriodo(String usuarioLogin, LocalDate inicio, LocalDate fim, Sort ordem);
+
+    /**
+     * Agendamentos de todos os usuários entre as duas datas (inclusive), com só os campos
+     * que as estatísticas usam.
+     */
+    @Query(value = "{ 'data': { $gte: ?0, $lte: ?1 } }",
+            fields = "{ 'data': 1, 'horarioFim': 1, 'status': 1, 'procedimentos': 1 }")
+    List<Agendamento> buscarParaEstatisticaNoPeriodo(LocalDate inicio, LocalDate fim);
 }

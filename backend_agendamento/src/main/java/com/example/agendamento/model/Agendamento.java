@@ -79,4 +79,23 @@ public class Agendamento {
         this.dataCancelamento = momento;
         this.canceladoPor = usuarioLogin;
     }
+
+    public boolean isCancelado() {
+        return status == StatusAgendamento.CANCELADO;
+    }
+
+    /**
+     * Já foi realizado em {@code momento}: concluído, ou ainda AGENDADO (não cancelado)
+     * com o horário de término já passado.
+     */
+    public boolean foiRealizadoAte(LocalDateTime momento) {
+        if (status == StatusAgendamento.CONCLUIDO) {
+            return true;
+        }
+        return status == StatusAgendamento.AGENDADO && !LocalDateTime.of(data, horarioFim).isAfter(momento);
+    }
+
+    public int quantidadeProcedimentos() {
+        return procedimentos == null ? 0 : procedimentos.size();
+    }
 }
