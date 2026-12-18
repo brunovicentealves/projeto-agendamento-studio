@@ -19,6 +19,8 @@ services:
       - app-network
 
   backend-auth:
+    # versão vem do subir-docker.ps1 (hash do git); sem ela, "dev"
+    image: salaonamao/backend-auth:${VERSAO:-dev}
     build:
       context: ./backend_autenticacao
     ports:
@@ -37,6 +39,8 @@ services:
       - app-network
 
   backend-cadastro:
+    # versão vem do subir-docker.ps1 (hash do git); sem ela, "dev"
+    image: salaonamao/backend-cadastro:${VERSAO:-dev}
     build:
       context: ./backend_cadastro
     ports:
@@ -50,6 +54,8 @@ services:
       - app-network
 
   backend-agendamento:
+    # versão vem do subir-docker.ps1 (hash do git); sem ela, "dev"
+    image: salaonamao/backend-agendamento:${VERSAO:-dev}
     build:
       context: ./backend_agendamento
     ports:
@@ -78,6 +84,8 @@ services:
       - app-network
 
   frontend:
+    # versão vem do subir-docker.ps1 (hash do git); sem ela, "dev"
+    image: salaonamao/front-painel:${VERSAO:-dev}
     build:
       context: ./front_painel_agendamento
     ports:
