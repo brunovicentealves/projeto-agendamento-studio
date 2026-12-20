@@ -142,6 +142,7 @@ body {
 /* ===== Dashboard: totais do mês e gráficos por dia ===== */
 .grafico-cancelamentos, .painel-marca-cancelamentos { --grafico-cor: #e8590c; }
 .grafico-realizados, .painel-marca-realizados { --grafico-cor: #8b5cf6; }
+.grafico-faturamento, .painel-marca-faturamento { --grafico-cor: #00a383; }
 
 .painel-numero {
   border: 1px solid #e5e7eb;
@@ -166,7 +167,7 @@ body {
 
 .grafico {
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 40px 1fr;
   grid-template-rows: 150px auto;
   column-gap: 6px;
 }

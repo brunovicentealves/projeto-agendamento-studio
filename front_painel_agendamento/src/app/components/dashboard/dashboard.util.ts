@@ -17,3 +17,8 @@ export function opcoesDeMes(mesesComDados: string[], mesExibido: string | null):
   const todos = mesExibido ? [...mesesComDados, mesExibido] : mesesComDados;
   return [...new Set(todos)].sort().reverse();
 }
+
+/** 1 -> "1 procedimento"; 3 -> "3 procedimentos" */
+export function plural(quantidade: number, singular: string, plural: string): string {
+  return `${quantidade} ${quantidade === 1 ? singular : plural}`;
+}

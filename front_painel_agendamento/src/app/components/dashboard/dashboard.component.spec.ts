@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
 import { EstatisticaService } from '../../services/estatistica.service';
-import { EstatisticaMensal } from '../../models/estatistica.model';
+import { EstatisticaMensal, FaturamentoMensal } from '../../models/estatistica.model';
+import { MoedaPipe } from '../../shared/formatadores.pipes';
 
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
@@ -16,6 +17,14 @@ describe('DashboardComponent', () => {
     dias: [
       { data: `${mes}-01`, cancelamentos, procedimentosRealizados: realizados },
       { data: `${mes}-02`, cancelamentos: 0, procedimentosRealizados: 0 }
+    ]
+  });
+
+  const faturamento = (mes: string, realizado: number, previsto = 0, atendimentos = 2): FaturamentoMensal => ({
+    mes, usuarioLogin: 'recepcao', totalRealizado: realizado, totalPrevisto: previsto, atendimentosRealizados: atendimentos,
+    dias: [
+      { data: `${mes}-01`, valor: realizado },
+      { data: `${mes}-02`, valor: 0 }
     ]
   });
 
@@ -32,12 +41,13 @@ describe('DashboardComponent', () => {
   }
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<EstatisticaService>('EstatisticaService', ['mensal', 'mesesComAgendamentos']);
+    service = jasmine.createSpyObj<EstatisticaService>('EstatisticaService', ['mensal', 'meuFaturamento', 'mesesComAgendamentos']);
+    service.meuFaturamento.and.callFake((mes?: string) => of(mes === '2026-10' ? faturamento('2026-10', 80) : faturamento('2026-12', 250.5, 90)));
     service.mensal.and.callFake((mes?: string) => of(mes === '2026-10' ? estatistica('2026-10', 1, 9) : estatistica('2026-12', 2, 5, 3)));
     service.mesesComAgendamentos.and.returnValue(of(['2026-12', '2026-10']));
 
     TestBed.configureTestingModule({
-      declarations: [DashboardComponent],
+      declarations: [DashboardComponent, MoedaPipe],
       imports: [FormsModule],
       providers: [{ provide: EstatisticaService, useValue: service }],
       schemas: [NO_ERRORS_SCHEMA]
@@ -84,7 +94,7 @@ describe('DashboardComponent', () => {
 
     const linhas = elemento().querySelectorAll('.painel-tabela tbody tr');
     expect(linhas.length).toBe(1);
-    expect(Array.from(linhas[0].querySelectorAll('td')).map(td => td.textContent?.trim())).toEqual(['01/12', '2', '5']);
+    expect(Array.from(linhas[0].querySelectorAll('td')).map(td => td.textContent?.trim())).toEqual(['01/12', 'R$\u00a0250,50', '2', '5']);
   });
 
   it('erro na API mostra aviso e "Tentar de novo" busca o mesmo mês', () => {
@@ -119,5 +129,31 @@ describe('DashboardComponent', () => {
     lenta.next(estatistica('2026-11', 7, 7));
 
     expect(texto('#nome-mes')).toBe('outubro de 2026');
+  });
+
+  it('mostra o faturamento do usuário logado no mês, com o previsto', () => {
+    iniciar();
+
+    expect(service.meuFaturamento).toHaveBeenCalledOnceWith(undefined);
+    expect(texto('#total-faturamento')).toBe('R$\u00a0250,50');
+    expect(texto('#atendimentos-faturamento')).toBe('2 atendimentos realizados');
+    expect(texto('#previsto-faturamento')).toContain('mais R$\u00a090,00 previstos até o fim do mês');
+  });
+
+  it('trocar de mês busca o faturamento do mesmo mês', () => {
+    iniciar();
+
+    component.escolherMes('2026-10');
+
+    expect(service.meuFaturamento).toHaveBeenCalledWith('2026-10');
+    expect(texto('#total-faturamento')).toBe('R$\u00a080,00');
+    expect(elemento().querySelector('#previsto-faturamento')).toBeNull();
+  });
+
+  it('erro no faturamento mostra o aviso de erro', () => {
+    service.meuFaturamento.and.returnValue(throwError(() => new Error('fora do ar')));
+    iniciar();
+
+    expect(texto('.alert-danger span')).toContain('Não foi possível carregar os números do mês');
   });
 });
