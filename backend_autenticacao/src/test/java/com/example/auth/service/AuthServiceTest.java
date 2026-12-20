@@ -3,6 +3,7 @@ package com.example.auth.service;
 import com.example.auth.dto.AuthRequest;
 import com.example.auth.dto.AuthResponse;
 import com.example.auth.dto.LoginRequest;
+import com.example.auth.dto.SessaoAutenticada;
 import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
 import com.example.auth.exception.TokenInvalidoException;
@@ -39,6 +40,8 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
     @Mock
+    private RefreshTokenService refreshTokenService;
+    @Mock
     private AuthenticationManager authenticationManager;
 
     @InjectMocks
@@ -52,10 +55,13 @@ class AuthServiceTest {
         when(userRepository.existsByUsername("maria")).thenReturn(false);
         when(userRepository.existsByEmail("maria@email.com")).thenReturn(false);
         when(passwordEncoder.encode("senha123")).thenReturn("hash");
+        when(userRepository.save(any(User.class))).thenAnswer(chamada -> chamada.getArgument(0));
         when(jwtService.generateToken(any(User.class))).thenReturn("access");
-        when(jwtService.generateRefreshToken(any(User.class))).thenReturn("refresh");
+        when(jwtService.getJwtExpiration()).thenReturn(900_000L);
+        when(refreshTokenService.emitir(any(User.class))).thenReturn("refresh");
 
-        AuthResponse resposta = authService.register(new AuthRequest("maria", "maria@email.com", "senha123"));
+        SessaoAutenticada sessao = authService.register(new AuthRequest("maria", "maria@email.com", "senha123"));
+        AuthResponse resposta = sessao.resposta();
 
         ArgumentCaptor<User> salvo = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(salvo.capture());
@@ -63,7 +69,9 @@ class AuthServiceTest {
         assertThat(salvo.getValue().getRole()).isEqualTo(Role.ROLE_USER);
 
         assertThat(resposta.getAccessToken()).isEqualTo("access");
-        assertThat(resposta.getRefreshToken()).isEqualTo("refresh");
+        assertThat(resposta.getTokenType()).isEqualTo("Bearer");
+        assertThat(resposta.getExpiresIn()).isEqualTo(900_000L);
+        assertThat(sessao.refreshToken()).isEqualTo("refresh");
         assertThat(resposta.getUsername()).isEqualTo("maria");
         assertThat(resposta.getRole()).isEqualTo("ROLE_USER");
     }
@@ -93,9 +101,10 @@ class AuthServiceTest {
     void loginAutenticaEDevolveTokens() {
         when(userRepository.findByUsername("maria")).thenReturn(Optional.of(maria));
         when(jwtService.generateToken(maria)).thenReturn("access");
-        when(jwtService.generateRefreshToken(maria)).thenReturn("refresh");
+        when(refreshTokenService.emitir(maria)).thenReturn("refresh");
 
-        AuthResponse resposta = authService.login(new LoginRequest("maria", "senha123"));
+        SessaoAutenticada sessao = authService.login(new LoginRequest("maria", "senha123"));
+        AuthResponse resposta = sessao.resposta();
 
         ArgumentCaptor<UsernamePasswordAuthenticationToken> credenciais =
                 ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
@@ -103,6 +112,7 @@ class AuthServiceTest {
         assertThat(credenciais.getValue().getName()).isEqualTo("maria");
         assertThat(credenciais.getValue().getCredentials()).isEqualTo("senha123");
         assertThat(resposta.getAccessToken()).isEqualTo("access");
+        assertThat(sessao.refreshToken()).isEqualTo("refresh");
     }
 
     @Test
@@ -112,47 +122,43 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(new LoginRequest("maria", "errada")))
                 .isInstanceOf(BadCredentialsException.class);
         verify(jwtService, never()).generateToken(any());
+        verify(refreshTokenService, never()).emitir(any());
     }
 
     @Test
-    void refreshValidoGeraNovosTokens() {
-        when(jwtService.extractUsername("refresh-antigo")).thenReturn("maria");
-        when(userRepository.findByUsername("maria")).thenReturn(Optional.of(maria));
-        when(jwtService.isRefreshTokenValid("refresh-antigo", maria)).thenReturn(true);
+    void refreshTrocaORefreshTokenPorUmNovo() {
+        when(refreshTokenService.rotacionar("refresh-antigo")).thenReturn(maria);
         when(jwtService.generateToken(maria)).thenReturn("novo-access");
-        when(jwtService.generateRefreshToken(maria)).thenReturn("novo-refresh");
+        when(refreshTokenService.emitir(maria)).thenReturn("novo-refresh");
 
-        AuthResponse resposta = authService.refreshToken("refresh-antigo");
+        SessaoAutenticada sessao = authService.refreshToken("refresh-antigo");
 
-        assertThat(resposta.getAccessToken()).isEqualTo("novo-access");
-        assertThat(resposta.getRefreshToken()).isEqualTo("novo-refresh");
+        assertThat(sessao.resposta().getAccessToken()).isEqualTo("novo-access");
+        assertThat(sessao.refreshToken()).isEqualTo("novo-refresh");
     }
 
     @Test
-    void refreshInvalidoEhRecusado() {
-        when(jwtService.extractUsername("refresh-ruim")).thenReturn("maria");
-        when(userRepository.findByUsername("maria")).thenReturn(Optional.of(maria));
-        when(jwtService.isRefreshTokenValid("refresh-ruim", maria)).thenReturn(false);
+    void refreshRecusadoNaoGeraTokens() {
+        when(refreshTokenService.rotacionar("refresh-ruim")).thenThrow(new TokenInvalidoException("Refresh token inválido"));
 
         assertThatThrownBy(() -> authService.refreshToken("refresh-ruim"))
                 .isInstanceOf(TokenInvalidoException.class);
+        verify(jwtService, never()).generateToken(any());
+        verify(refreshTokenService, never()).emitir(any());
     }
 
     @Test
-    void refreshExpiradoOuMalFormadoViraTokenInvalido() {
-        when(jwtService.extractUsername("lixo")).thenThrow(new io.jsonwebtoken.MalformedJwtException("mal formado"));
+    void logoutRevogaORefreshToken() {
+        authService.logout("refresh-atual");
 
-        assertThatThrownBy(() -> authService.refreshToken("lixo"))
-                .isInstanceOf(TokenInvalidoException.class)
-                .hasMessage("Refresh token inválido ou expirado");
+        verify(refreshTokenService).revogar("refresh-atual");
     }
 
     @Test
-    void refreshDeUsuarioQueNaoExisteMaisEhRecusado() {
-        when(jwtService.extractUsername("refresh-orfao")).thenReturn("apagado");
-        when(userRepository.findByUsername("apagado")).thenReturn(Optional.empty());
+    void logoutSemCookieNaoFazNada() {
+        authService.logout(null);
+        authService.logout(" ");
 
-        assertThatThrownBy(() -> authService.refreshToken("refresh-orfao"))
-                .isInstanceOf(TokenInvalidoException.class);
+        verify(refreshTokenService, never()).revogar(any());
     }
 }

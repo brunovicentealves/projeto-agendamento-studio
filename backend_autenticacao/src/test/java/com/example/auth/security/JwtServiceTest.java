@@ -3,10 +3,14 @@ package com.example.auth.security;
 import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Date;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +29,6 @@ class JwtServiceTest {
         jwtService = new JwtService();
         ReflectionTestUtils.setField(jwtService, "secretKey", SECRET);
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", 60_000L);
-        ReflectionTestUtils.setField(jwtService, "refreshExpiration", 120_000L);
     }
 
     @Test
@@ -53,34 +56,21 @@ class JwtServiceTest {
     }
 
     @Test
-    void refreshTokenTambemIdentificaOUsuario() {
-        String refresh = jwtService.generateRefreshToken(maria);
+    void tokenLevaOTipoAccess() {
+        String tipo = jwtService.extractClaim(jwtService.generateToken(maria), c -> c.get("type", String.class));
 
-        assertThat(jwtService.extractUsername(refresh)).isEqualTo("maria");
-        assertThat(jwtService.isRefreshTokenValid(refresh, maria)).isTrue();
+        assertThat(tipo).isEqualTo("access");
     }
 
     @Test
-    void refreshTokenNaoServeComoAccessToken() {
-        String refresh = jwtService.generateRefreshToken(maria);
+    void tokenSemTipoAccessEhRecusado() {
+        String semTipo = Jwts.builder()
+                .subject("maria")
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)), Jwts.SIG.HS256)
+                .compact();
 
-        assertThat(jwtService.isAccessTokenValid(refresh, maria)).isFalse();
-    }
-
-    @Test
-    void accessTokenNaoServeComoRefreshToken() {
-        String access = jwtService.generateToken(maria);
-
-        assertThat(jwtService.isRefreshTokenValid(access, maria)).isFalse();
-    }
-
-    @Test
-    void cadaTokenLevaOSeuTipo() {
-        String tipoAccess = jwtService.extractClaim(jwtService.generateToken(maria), c -> c.get("type", String.class));
-        String tipoRefresh = jwtService.extractClaim(jwtService.generateRefreshToken(maria), c -> c.get("type", String.class));
-
-        assertThat(tipoAccess).isEqualTo("access");
-        assertThat(tipoRefresh).isEqualTo("refresh");
+        assertThat(jwtService.isAccessTokenValid(semTipo, maria)).isFalse();
     }
 
     @Test

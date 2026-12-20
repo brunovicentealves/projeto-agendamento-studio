@@ -5,13 +5,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Corpo da resposta de login. O refresh token não vem aqui: vai no cookie HttpOnly. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class AuthResponse {
     private String accessToken;
-    private String refreshToken;
     // Sem @Builder.Default o Lombok ignora o valor inicial e o builder deixa o campo nulo
     @Builder.Default
     private String tokenType = "Bearer";

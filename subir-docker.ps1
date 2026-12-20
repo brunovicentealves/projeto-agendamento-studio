@@ -5,6 +5,7 @@
 #   3. apaga as imagens antigas SÓ deste projeto (salaonamao/* e as antigas projeto_agendamento_studio-*),
 #      mantendo a versão atual e qualquer imagem em uso por um container
 #   4. apaga imagens soltas (<none>) e o cache de build
+#   Antes de tudo, cria o .env com uma chave JWT aleatória se ele ainda não existir.
 #   O histórico de builds do Docker Desktop é limpo no começo (antes do build): sobra só o da última subida.
 #
 # Não mexe em postgres, mongo, kubernetes nem em nenhuma outra imagem. Os volumes (dados) ficam.
@@ -56,6 +57,22 @@ function Get-VersaoAutomatica {
     return $hash
 }
 
+function Initialize-ArquivoEnv {
+    # A chave do JWT não fica no git: vem do .env. Na primeira vez, cria um com chave aleatória.
+    $arquivo = Join-Path $PSScriptRoot '.env'
+    if (Test-Path $arquivo) {
+        if (-not (Select-String -Path $arquivo -Pattern '^\s*JWT_SECRET\s*=\s*\S' -Quiet)) {
+            throw "O arquivo .env existe, mas está sem JWT_SECRET. Preencha (veja o .env.example) ou apague o .env para criar um novo."
+        }
+        return
+    }
+    $bytes = New-Object byte[] 64
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $chave = [Convert]::ToBase64String($bytes)
+    Set-Content -Path $arquivo -Value "JWT_SECRET=$chave" -Encoding Ascii
+    Write-Host 'Criado o arquivo .env com uma chave JWT nova (ele não vai para o git).' -ForegroundColor Yellow
+}
+
 function Get-ImagensDoProjeto {
     & docker images --format '{{.Repository}}|{{.Tag}}|{{.ID}}' |
         ForEach-Object {
@@ -84,6 +101,7 @@ function Remove-ImagensAntigas([string]$versaoAtual) {
 }
 
 try {
+    Initialize-ArquivoEnv
     if (-not $Versao) { $Versao = Get-VersaoAutomatica }
     $env:VERSAO = $Versao
 

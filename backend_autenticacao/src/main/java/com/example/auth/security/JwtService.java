@@ -1,9 +1,9 @@
 package com.example.auth.security;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -14,14 +14,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Gera e confere o access token (JWT) que abre as APIs.
+ * <p>
+ * O refresh token não é JWT: é um valor aleatório guardado no banco ({@code RefreshTokenService}),
+ * para poder ser trocado a cada renovação e revogado no logout.
+ */
 @Service
-@Slf4j
 public class JwtService {
 
-    /** Claim que diz para que serve o token: só "access" abre as APIs e só "refresh" renova. */
+    /** Claim que diz para que serve o token: as APIs só aceitam "access". */
     public static final String CLAIM_TIPO = "type";
     public static final String TIPO_ACCESS = "access";
-    public static final String TIPO_REFRESH = "refresh";
 
     @Value("${app.jwt.secret}")
     private String secretKey;
@@ -29,16 +33,12 @@ public class JwtService {
     @Value("${app.jwt.expiration}")
     private long jwtExpiration;
 
-    @Value("${app.jwt.refresh-expiration}")
-    private long refreshExpiration;
-
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+        return claimsResolver.apply(extractAllClaims(token));
     }
 
     public String generateToken(UserDetails userDetails) {
@@ -46,22 +46,13 @@ public class JwtService {
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
+        long agora = System.currentTimeMillis();
         return Jwts.builder()
                 .claims(extraClaims)
                 .claim(CLAIM_TIPO, TIPO_ACCESS)
                 .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
-                .signWith(getSignInKey(), Jwts.SIG.HS256)
-                .compact();
-    }
-
-    public String generateRefreshToken(UserDetails userDetails) {
-        return Jwts.builder()
-                .claim(CLAIM_TIPO, TIPO_REFRESH)
-                .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + refreshExpiration))
+                .issuedAt(new Date(agora))
+                .expiration(new Date(agora + jwtExpiration))
                 .signWith(getSignInKey(), Jwts.SIG.HS256)
                 .compact();
     }
@@ -71,21 +62,14 @@ public class JwtService {
         return jwtExpiration;
     }
 
-    /** Token de acesso válido do usuário: aceito nas APIs. Um refresh token aqui é recusado. */
+    /**
+     * Access token válido do usuário. A leitura dos claims já confere assinatura e expiração
+     * (lança JwtException se falhar). Token sem o tipo "access" é recusado.
+     */
     public boolean isAccessTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(token, userDetails, TIPO_ACCESS);
-    }
-
-    /** Refresh token válido do usuário: aceito só em /api/auth/refresh. Um access token aqui é recusado. */
-    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(token, userDetails, TIPO_REFRESH);
-    }
-
-    /** A leitura dos claims já confere assinatura e expiração (lança JwtException se falhar). */
-    private boolean isTokenValid(String token, UserDetails userDetails, String tipoEsperado) {
         Claims claims = extractAllClaims(token);
         return userDetails.getUsername().equals(claims.getSubject())
-                && tipoEsperado.equals(claims.get(CLAIM_TIPO, String.class));
+                && TIPO_ACCESS.equals(claims.get(CLAIM_TIPO, String.class));
     }
 
     private Claims extractAllClaims(String token) {
@@ -97,7 +81,6 @@ public class JwtService {
     }
 
     private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
     }
 }

@@ -33,6 +33,8 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/auth_db
       - SPRING_DATASOURCE_USERNAME=auth
       - SPRING_DATASOURCE_PASSWORD=auth123
+      # Vem do arquivo .env desta pasta (fora do git)
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (veja o .env.example da raiz)}
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
     restart: unless-stopped
     networks:

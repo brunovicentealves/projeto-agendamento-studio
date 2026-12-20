@@ -41,7 +41,8 @@ Open your browser and navigate to:
 |--------|----------|-------------|---------------|
 | POST | `/api/auth/register` | Register new user | No |
 | POST | `/api/auth/login` | Login and get tokens | No |
-| POST | `/api/auth/refresh` | Refresh access token | Yes (Refresh Token) |
+| POST | `/api/auth/refresh` | Renova a sessão (troca o refresh token) | Cookie HttpOnly `refresh_token` |
+| POST | `/api/auth/logout` | Revoga o refresh token e apaga o cookie | Cookie HttpOnly `refresh_token` |
 | GET | `/api/auth/me` | Get current user info | Yes (Access Token) |
 | GET | `/api/public` | Public endpoint (no auth) | No |
 | GET | `/api/user` | USER role required | Yes (Access Token) |
@@ -88,10 +89,10 @@ Access the H2 console at: `http://localhost:8080/h2-console`
 Key configuration options in `src/main/resources/application.properties`:
 
 ```properties
-# JWT Secret (base64 encoded) - CHANGE IN PRODUCTION!
-app.jwt.secret=Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=
-app.jwt.expiration=86400000        # 24 hours
-app.jwt.refresh-expiration=604800000  # 7 days
+# Chave JWT (base64): só pela variável de ambiente JWT_SECRET (arquivo .env, fora do git)
+app.jwt.secret=${JWT_SECRET}
+app.jwt.expiration=900000          # access token: 15 minutos
+app.jwt.refresh-expiration=86400000  # refresh token: 1 dia (no banco, com rotação)
 ```
 
 ## Project Structure
