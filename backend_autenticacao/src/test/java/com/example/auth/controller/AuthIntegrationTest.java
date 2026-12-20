@@ -10,7 +10,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import jakarta.servlet.http.Cookie;
+import org.springframework.test.web.servlet.MvcResult;
+
 import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,7 +43,9 @@ class AuthIntegrationTest {
                         .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").isNumber())
                 .andExpect(jsonPath("$.username").value("admin"))
                 .andExpect(jsonPath("$.role").value("ROLE_ADMIN"));
     }
@@ -168,43 +175,114 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void refreshTokenGeraNovoAccessToken() throws Exception {
-        String refresh = tokens("user", "user123").refreshToken();
+    void meSemTokenDevolve401EmVezDeErroInterno() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized());
+    }
 
-        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, "Bearer " + refresh))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.username").value("user"));
+    // ---------- refresh token: cookie HttpOnly, rotação e logout ----------
+
+    @Test
+    void loginColocaORefreshTokenEmCookieHttpOnlyENaoNoCorpo() throws Exception {
+        MvcResult resultado = login("user", "user123");
+
+        String setCookie = resultado.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        assertThat(setCookie)
+                .startsWith("refresh_token=")
+                .contains("HttpOnly", "SameSite=Strict", "Path=/api/auth", "Max-Age=86400");
+        assertThat(resultado.getResponse().getContentAsString()).doesNotContain("refreshToken");
     }
 
     @Test
-    void refreshInvalidoDevolve401() throws Exception {
-        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+    void refreshDevolveNovoAccessTokenETrocaOCookie() throws Exception {
+        Cookie antigo = login("user", "user123").getResponse().getCookie("refresh_token");
+
+        MvcResult renovado = mockMvc.perform(post("/api/auth/refresh").cookie(antigo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.username").value("user"))
+                .andReturn();
+
+        Cookie novo = renovado.getResponse().getCookie("refresh_token");
+        assertThat(novo).isNotNull();
+        assertThat(novo.getValue()).isNotEqualTo(antigo.getValue());
+        String access = JsonPath.read(renovado.getResponse().getContentAsString(), "$.accessToken");
+        mockMvc.perform(get("/api/user").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void refreshTokenJaUsadoEncerraTodasAsSessoesDoUsuario() throws Exception {
+        Cookie antigo = login("user", "user123").getResponse().getCookie("refresh_token");
+        Cookie novo = mockMvc.perform(post("/api/auth/refresh").cookie(antigo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("refresh_token");
+
+        // alguém reaproveita o token antigo (ex.: foi roubado)
+        mockMvc.perform(post("/api/auth/refresh").cookie(antigo))
+                .andExpect(status().isUnauthorized());
+
+        // por segurança, o token novo também deixou de valer
+        mockMvc.perform(post("/api/auth/refresh").cookie(novo))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutRevogaORefreshTokenEApagaOCookie() throws Exception {
+        Cookie cookie = login("user", "user123").getResponse().getCookie("refresh_token");
+
+        MvcResult saida = mockMvc.perform(post("/api/auth/logout").cookie(cookie))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        assertThat(saida.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("refresh_token=", "Max-Age=0");
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(cookie))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutSemCookieDevolve204() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void accessTokenNoCookieNaoRenovaSessao() throws Exception {
+        String access = tokenDeAcesso("user", "user123");
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("refresh_token", access)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.mensagem").value("Token inválido ou expirado"));
     }
 
     @Test
-    void refreshSemHeaderNaoViraErroInterno() throws Exception {
+    void refreshTokenNaoAbreEndpointProtegido() throws Exception {
+        String refresh = login("user", "user123").getResponse().getCookie("refresh_token").getValue();
+
+        mockMvc.perform(get("/api/user").header(HttpHeaders.AUTHORIZATION, "Bearer " + refresh))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshSemCookieDevolve401() throws Exception {
         mockMvc.perform(post("/api/auth/refresh"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isUnauthorized());
     }
 
     // ---------- apoio ----------
 
-    private record Tokens(String accessToken, String refreshToken) {
-    }
-
-    private Tokens tokens(String username, String senha) throws Exception {
-        String corpo = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+    private MvcResult login(String username, String senha) throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"password\":\"" + senha + "\"}"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return new Tokens(JsonPath.read(corpo, "$.accessToken"), JsonPath.read(corpo, "$.refreshToken"));
+                .andReturn();
+    }
+
+    private String tokenDeAcesso(String username, String senha) throws Exception {
+        return JsonPath.read(login(username, senha).getResponse().getContentAsString(), "$.accessToken");
     }
 
     private String bearer(String username, String senha) throws Exception {
-        return "Bearer " + tokens(username, senha).accessToken();
+        return "Bearer " + tokenDeAcesso(username, senha);
     }
 
     private static String json(String username, String email, String senha) {

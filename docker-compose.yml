@@ -5,13 +5,14 @@ services:
       - "5432:5432"
     environment:
       - POSTGRES_DB=auth_db
-      - POSTGRES_USER=auth
-      - POSTGRES_PASSWORD=auth123
+      # Usuário e senha vêm do arquivo .env (fora do git)
+      - POSTGRES_USER=${POSTGRES_USER:?Falta POSTGRES_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
     volumes:
       # Os usuários ficam salvos entre um "docker compose down" e outro (só somem com "down -v")
       - postgres-auth-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth -d auth_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d auth_db"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,10 +32,11 @@ services:
         condition: service_healthy
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/auth_db
-      - SPRING_DATASOURCE_USERNAME=auth
-      - SPRING_DATASOURCE_PASSWORD=auth123
-      # Mesma chave nos dois backends: o auth assina o token e o cadastro valida
-      - JWT_SECRET=${JWT_SECRET:-Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?Falta POSTGRES_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      # Mesma chave nos três backends: o auth assina o token e os outros validam.
+      # Vem do arquivo .env (fora do git); o subir-docker.ps1 cria um com chave aleatória.
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
     networks:
       - app-network
 
@@ -46,8 +48,8 @@ services:
     ports:
       - "8081:8081"
     environment:
-      - SPRING_DATA_MONGODB_URI=mongodb://admin:admin123@mongodb:27017/cadastro_db?authSource=admin
-      - JWT_SECRET=${JWT_SECRET:-Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=}
+      - SPRING_DATA_MONGODB_URI=mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/cadastro_db?authSource=admin
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
     depends_on:
       - mongodb
     networks:
@@ -61,8 +63,8 @@ services:
     ports:
       - "8082:8082"
     environment:
-      - SPRING_DATA_MONGODB_URI=mongodb://admin:admin123@mongodb:27017/agendamento_db?authSource=admin
-      - JWT_SECRET=${JWT_SECRET:-Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=}
+      - SPRING_DATA_MONGODB_URI=mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/agendamento_db?authSource=admin
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
       # Confere cliente e procedimentos no cadastro pela rede interna do Docker
       - CADASTRO_API_URL=http://backend-cadastro:8081
     depends_on:
@@ -76,8 +78,10 @@ services:
     ports:
       - "27017:27017"
     environment:
-      - MONGO_INITDB_ROOT_USERNAME=admin
-      - MONGO_INITDB_ROOT_PASSWORD=admin123
+      # Usuário e senha vêm do arquivo .env (fora do git). Só valem na criação do volume:
+      # para trocar depois, troque também dentro do banco.
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_USER:?Falta MONGO_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASSWORD:?Falta MONGO_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
     volumes:
       - mongo-data:/data/db
     networks:

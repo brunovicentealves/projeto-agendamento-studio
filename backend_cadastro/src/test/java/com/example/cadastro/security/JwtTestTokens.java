@@ -11,7 +11,7 @@ import java.util.Date;
 public final class JwtTestTokens {
 
     public static final String SECRET =
-            "Y29tcGxleC1zZWNyZXQta2V5LWZvci1qd3QtdG9rZW4tZ2VuZXJhdGlvbi1hbmQtdmFsaWRhdGlvbi1pbi1zcHJpbmctYm9vdC1hcHA=";
+            "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh";
 
     private static final String OTHER_SECRET =
             "b3V0cmEtY2hhdmUtc2VjcmV0YS1xdWUtbmFvLWUtYS1kby1zZXJ2aWNvLWRlLWF1dGVudGljYWNhby0xMjM0NQ==";
@@ -20,21 +20,35 @@ public final class JwtTestTokens {
     }
 
     public static String valid(String username) {
-        return build(username, SECRET, 60_000);
+        return build(username, SECRET, 60_000, "access");
     }
 
     public static String expired(String username) {
-        return build(username, SECRET, -60_000);
+        return build(username, SECRET, -60_000, "access");
     }
 
     public static String signedWithAnotherKey(String username) {
-        return build(username, OTHER_SECRET, 60_000);
+        return build(username, OTHER_SECRET, 60_000, "access");
     }
 
-    private static String build(String username, String secret, long ttlMillis) {
+    /** Refresh token válido: não pode abrir a API. */
+    public static String refresh(String username) {
+        return build(username, SECRET, 60_000, "refresh");
+    }
+
+    /** Token assinado certo, mas sem o claim "type" (como os emitidos antes da mudança). */
+    public static String withoutType(String username) {
+        return build(username, SECRET, 60_000, null);
+    }
+
+    private static String build(String username, String secret, long ttlMillis, String tipo) {
         SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         long now = System.currentTimeMillis();
-        return Jwts.builder()
+        var builder = Jwts.builder();
+        if (tipo != null) {
+            builder.claim("type", tipo);
+        }
+        return builder
                 .subject(username)
                 .issuedAt(new Date(now - 120_000))
                 .expiration(new Date(now + ttlMillis))

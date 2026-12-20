@@ -109,11 +109,31 @@ Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB 
 
 ## Segurança entre os serviços (JWT)
 
-1. O front faz login no `backend_autenticacao` (`POST /api/auth/login`) e recebe um **token JWT**.
-2. O front guarda o token e o envia em todas as chamadas no header `Authorization: Bearer <token>`.
-3. O `backend_cadastro` confere a assinatura e a validade do token com a **mesma chave secreta** (`JWT_SECRET`) antes de responder. Sem token, ou com token inválido/expirado, a resposta é **401**, e o front volta para a tela de login.
+1. O front faz login no `backend_autenticacao` (`POST /api/auth/login`) e recebe:
+   - o **access token** (JWT, vale **15 minutos**) no corpo da resposta;
+   - o **refresh token** (vale **1 dia**) num cookie `HttpOnly`, que o JavaScript não consegue ler.
+2. O front envia o access token em todas as chamadas no header `Authorization: Bearer <token>`.
+3. O cadastro e o agendamento conferem a assinatura, a validade e o tipo do token (`type=access`) com a **mesma chave secreta** (`JWT_SECRET`). Sem token, ou com token inválido/expirado, a resposta é **401**.
+4. Quando uma API responde 401, o front chama `POST /api/auth/refresh` sozinho, recebe um access token novo e repete a chamada. Cada renovação **troca** o refresh token (o antigo deixa de valer). Se alguém tentar usar um refresh token já trocado, todas as sessões do usuário são encerradas.
+5. O botão **Sair** chama `POST /api/auth/logout`, que revoga o refresh token.
 
-A chave fica no `docker-compose.yml` e é a mesma para os dois backends. Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.
+### Segredos no arquivo `.env`
+
+A chave do JWT e o usuário e a senha dos bancos **não ficam no repositório**. Eles vêm do arquivo `.env` na raiz do projeto, que está no `.gitignore`:
+
+| Variável | Para que serve |
+|---|---|
+| `JWT_SECRET` | Chave (base64, pelo menos 32 bytes) que assina e confere os tokens nos três backends |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` | Usuário e senha do PostgreSQL do login |
+| `MONGO_USER` / `MONGO_PASSWORD` | Usuário e senha do MongoDB do cadastro e dos agendamentos |
+
+- O `subir-docker.ps1` cria o `.env` (ou completa o que faltar) com valores aleatórios.
+- O PostgreSQL e o MongoDB só usam a senha do `.env` **quando o volume é criado**. Por isso, a cada subida o script deixa a senha dentro dos bancos igual à do `.env` (vale para bancos antigos com `auth123`/`admin123`), e os dados ficam. A troca automática do MongoDB só funciona a partir da senha antiga `admin123`; se mudar a senha do Mongo à mão no `.env` depois, troque também dentro do banco.
+- Para rodar um backend fora do Docker (IntelliJ), coloque nas variáveis de ambiente da configuração de execução: `JWT_SECRET`, e `SPRING_DATASOURCE_USERNAME`/`SPRING_DATASOURCE_PASSWORD` (auth) ou `SPRING_DATA_MONGODB_URI` (cadastro e agendamento), com os valores do `.env`.
+
+Trocar a `JWT_SECRET` encerra todas as sessões abertas: todo mundo precisa entrar de novo.
+
+Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.
 
 ---
 
@@ -215,4 +235,4 @@ Veja se o `backend-auth` está de pé com `docker compose ps` e confira os logs 
 
 ## Aviso sobre senhas
 
-As senhas que aparecem nos arquivos de configuração (chave JWT padrão, `admin123` do MongoDB e usuários de teste) são **apenas para desenvolvimento**. Antes de colocar o sistema em produção, troque todas e passe-as por variáveis de ambiente (por exemplo `JWT_SECRET`).
+A chave do JWT e as senhas dos bancos ficam só no `.env`. As senhas dos usuários de teste do login (`admin123` e `user123`) são **apenas para desenvolvimento**: antes de usar em produção, desligue a criação deles (`app.usuarios-teste.criar=false`).

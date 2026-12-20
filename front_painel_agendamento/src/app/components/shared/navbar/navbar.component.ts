@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
+import { AuthResponse } from '../../../models/auth.model';
 
 /**
  * Barra de navegação do painel.
@@ -87,7 +88,7 @@ import { AuthService } from '../../../services/auth.service';
   `]
 })
 export class NavbarComponent {
-  readonly user$: Observable<any>;
+  readonly user$: Observable<AuthResponse | null>;
   menuOpen = false;
 
   constructor(private auth: AuthService, private router: Router) {

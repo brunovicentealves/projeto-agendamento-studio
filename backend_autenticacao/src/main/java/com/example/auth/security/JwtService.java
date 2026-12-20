@@ -1,9 +1,9 @@
 package com.example.auth.security;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -14,9 +14,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Gera e confere o access token (JWT) que abre as APIs.
+ * <p>
+ * O refresh token não é JWT: é um valor aleatório guardado no banco ({@code RefreshTokenService}),
+ * para poder ser trocado a cada renovação e revogado no logout.
+ */
 @Service
-@Slf4j
 public class JwtService {
+
+    /** Claim que diz para que serve o token: as APIs só aceitam "access". */
+    public static final String CLAIM_TIPO = "type";
+    public static final String TIPO_ACCESS = "access";
 
     @Value("${app.jwt.secret}")
     private String secretKey;
@@ -24,16 +33,12 @@ public class JwtService {
     @Value("${app.jwt.expiration}")
     private long jwtExpiration;
 
-    @Value("${app.jwt.refresh-expiration}")
-    private long refreshExpiration;
-
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+        return claimsResolver.apply(extractAllClaims(token));
     }
 
     public String generateToken(UserDetails userDetails) {
@@ -41,35 +46,30 @@ public class JwtService {
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
+        long agora = System.currentTimeMillis();
         return Jwts.builder()
                 .claims(extraClaims)
+                .claim(CLAIM_TIPO, TIPO_ACCESS)
                 .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
+                .issuedAt(new Date(agora))
+                .expiration(new Date(agora + jwtExpiration))
                 .signWith(getSignInKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
-    public String generateRefreshToken(UserDetails userDetails) {
-        return Jwts.builder()
-                .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + refreshExpiration))
-                .signWith(getSignInKey(), Jwts.SIG.HS256)
-                .compact();
+    /** Tempo de validade do access token, em milissegundos (vai no "expiresIn" da resposta). */
+    public long getJwtExpiration() {
+        return jwtExpiration;
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
-    }
-
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+    /**
+     * Access token válido do usuário. A leitura dos claims já confere assinatura e expiração
+     * (lança JwtException se falhar). Token sem o tipo "access" é recusado.
+     */
+    public boolean isAccessTokenValid(String token, UserDetails userDetails) {
+        Claims claims = extractAllClaims(token);
+        return userDetails.getUsername().equals(claims.getSubject())
+                && TIPO_ACCESS.equals(claims.get(CLAIM_TIPO, String.class));
     }
 
     private Claims extractAllClaims(String token) {
@@ -81,7 +81,6 @@ public class JwtService {
     }
 
     private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
     }
 }

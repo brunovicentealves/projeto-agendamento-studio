@@ -3,10 +3,14 @@ package com.example.auth.security;
 import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Date;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +29,6 @@ class JwtServiceTest {
         jwtService = new JwtService();
         ReflectionTestUtils.setField(jwtService, "secretKey", SECRET);
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", 60_000L);
-        ReflectionTestUtils.setField(jwtService, "refreshExpiration", 120_000L);
     }
 
     @Test
@@ -39,8 +42,8 @@ class JwtServiceTest {
     void tokenEhValidoParaODonoEInvalidoParaOutroUsuario() {
         String token = jwtService.generateToken(maria);
 
-        assertThat(jwtService.isTokenValid(token, maria)).isTrue();
-        assertThat(jwtService.isTokenValid(token, usuario("joao"))).isFalse();
+        assertThat(jwtService.isAccessTokenValid(token, maria)).isTrue();
+        assertThat(jwtService.isAccessTokenValid(token, usuario("joao"))).isFalse();
     }
 
     @Test
@@ -53,11 +56,21 @@ class JwtServiceTest {
     }
 
     @Test
-    void refreshTokenTambemIdentificaOUsuario() {
-        String refresh = jwtService.generateRefreshToken(maria);
+    void tokenLevaOTipoAccess() {
+        String tipo = jwtService.extractClaim(jwtService.generateToken(maria), c -> c.get("type", String.class));
 
-        assertThat(jwtService.extractUsername(refresh)).isEqualTo("maria");
-        assertThat(jwtService.isTokenValid(refresh, maria)).isTrue();
+        assertThat(tipo).isEqualTo("access");
+    }
+
+    @Test
+    void tokenSemTipoAccessEhRecusado() {
+        String semTipo = Jwts.builder()
+                .subject("maria")
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)), Jwts.SIG.HS256)
+                .compact();
+
+        assertThat(jwtService.isAccessTokenValid(semTipo, maria)).isFalse();
     }
 
     @Test
@@ -65,7 +78,7 @@ class JwtServiceTest {
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", -1_000L);
         String expirado = jwtService.generateToken(maria);
 
-        assertThatThrownBy(() -> jwtService.isTokenValid(expirado, maria))
+        assertThatThrownBy(() -> jwtService.isAccessTokenValid(expirado, maria))
                 .isInstanceOf(ExpiredJwtException.class);
     }
 
