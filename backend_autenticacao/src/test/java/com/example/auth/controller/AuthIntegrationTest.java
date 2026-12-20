@@ -39,6 +39,8 @@ class AuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").isNumber())
                 .andExpect(jsonPath("$.username").value("admin"))
                 .andExpect(jsonPath("$.role").value("ROLE_ADMIN"));
     }
@@ -175,6 +177,23 @@ class AuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.username").value("user"));
+    }
+
+    @Test
+    void accessTokenNaoRenovaSessao() throws Exception {
+        String access = tokens("user", "user123").accessToken();
+
+        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Token inválido ou expirado"));
+    }
+
+    @Test
+    void refreshTokenNaoAbreEndpointProtegido() throws Exception {
+        String refresh = tokens("user", "user123").refreshToken();
+
+        mockMvc.perform(get("/api/user").header(HttpHeaders.AUTHORIZATION, "Bearer " + refresh))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

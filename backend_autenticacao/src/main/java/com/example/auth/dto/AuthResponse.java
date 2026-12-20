@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 public class AuthResponse {
     private String accessToken;
     private String refreshToken;
+    // Sem @Builder.Default o Lombok ignora o valor inicial e o builder deixa o campo nulo
+    @Builder.Default
     private String tokenType = "Bearer";
     private Long expiresIn;
     private String username;

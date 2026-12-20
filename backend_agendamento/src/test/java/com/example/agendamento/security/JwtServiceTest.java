@@ -28,4 +28,14 @@ class JwtServiceTest {
         assertThat(jwtService.extractValidUsername("isso-nao-e-um-jwt")).isEmpty();
         assertThat(jwtService.extractValidUsername("")).isEmpty();
     }
+
+    @Test
+    void deveRejeitarRefreshToken() {
+        assertThat(jwtService.extractValidUsername(JwtTestTokens.refresh("admin"))).isEmpty();
+    }
+
+    @Test
+    void deveRejeitarTokenSemTipo() {
+        assertThat(jwtService.extractValidUsername(JwtTestTokens.withoutType("admin"))).isEmpty();
+    }
 }

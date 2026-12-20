@@ -54,6 +54,12 @@ class PessoaControllerSecurityTest {
     }
 
     @Test
+    void comRefreshTokenDeveRetornar401() throws Exception {
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.refresh("admin")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void comTokenDeOutraChaveDeveRetornar401() throws Exception {
         mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestTokens.signedWithAnotherKey("admin")))
                 .andExpect(status().isUnauthorized());

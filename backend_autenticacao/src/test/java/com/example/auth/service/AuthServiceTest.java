@@ -118,7 +118,7 @@ class AuthServiceTest {
     void refreshValidoGeraNovosTokens() {
         when(jwtService.extractUsername("refresh-antigo")).thenReturn("maria");
         when(userRepository.findByUsername("maria")).thenReturn(Optional.of(maria));
-        when(jwtService.isTokenValid("refresh-antigo", maria)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid("refresh-antigo", maria)).thenReturn(true);
         when(jwtService.generateToken(maria)).thenReturn("novo-access");
         when(jwtService.generateRefreshToken(maria)).thenReturn("novo-refresh");
 
@@ -132,7 +132,7 @@ class AuthServiceTest {
     void refreshInvalidoEhRecusado() {
         when(jwtService.extractUsername("refresh-ruim")).thenReturn("maria");
         when(userRepository.findByUsername("maria")).thenReturn(Optional.of(maria));
-        when(jwtService.isTokenValid("refresh-ruim", maria)).thenReturn(false);
+        when(jwtService.isRefreshTokenValid("refresh-ruim", maria)).thenReturn(false);
 
         assertThatThrownBy(() -> authService.refreshToken("refresh-ruim"))
                 .isInstanceOf(TokenInvalidoException.class);

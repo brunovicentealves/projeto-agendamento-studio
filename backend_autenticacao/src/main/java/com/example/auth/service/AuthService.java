@@ -65,7 +65,7 @@ public class AuthService {
             User user = userRepository.findByUsername(username)
                     .orElseThrow(() -> new TokenInvalidoException("Usuário do token não existe mais"));
 
-            if (!jwtService.isTokenValid(refreshToken, user)) {
+            if (!jwtService.isRefreshTokenValid(refreshToken, user)) {
                 throw new TokenInvalidoException("Refresh token inválido");
             }
             return buildAuthResponse(user);
@@ -82,7 +82,7 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
-                .expiresIn(86400000L) // 24 hours in ms
+                .expiresIn(jwtService.getJwtExpiration())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .role(user.getRole().name())

@@ -20,6 +20,10 @@ import java.util.Optional;
 @Service
 public class JwtService {
 
+    /** Claim gravado pelo backend_autenticacao: só o token "access" abre a API (o "refresh" não). */
+    static final String CLAIM_TIPO = "type";
+    static final String TIPO_ACCESS = "access";
+
     private final SecretKey signingKey;
 
     public JwtService(@Value("${app.jwt.secret}") String secret) {
@@ -37,6 +41,9 @@ public class JwtService {
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
+            if (!TIPO_ACCESS.equals(claims.get(CLAIM_TIPO, String.class))) {
+                return Optional.empty();   // refresh token ou token sem tipo
+            }
             return Optional.ofNullable(claims.getSubject()).filter(subject -> !subject.isBlank());
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();

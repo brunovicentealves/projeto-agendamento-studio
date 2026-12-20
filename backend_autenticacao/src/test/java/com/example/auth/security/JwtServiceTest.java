@@ -39,8 +39,8 @@ class JwtServiceTest {
     void tokenEhValidoParaODonoEInvalidoParaOutroUsuario() {
         String token = jwtService.generateToken(maria);
 
-        assertThat(jwtService.isTokenValid(token, maria)).isTrue();
-        assertThat(jwtService.isTokenValid(token, usuario("joao"))).isFalse();
+        assertThat(jwtService.isAccessTokenValid(token, maria)).isTrue();
+        assertThat(jwtService.isAccessTokenValid(token, usuario("joao"))).isFalse();
     }
 
     @Test
@@ -57,7 +57,30 @@ class JwtServiceTest {
         String refresh = jwtService.generateRefreshToken(maria);
 
         assertThat(jwtService.extractUsername(refresh)).isEqualTo("maria");
-        assertThat(jwtService.isTokenValid(refresh, maria)).isTrue();
+        assertThat(jwtService.isRefreshTokenValid(refresh, maria)).isTrue();
+    }
+
+    @Test
+    void refreshTokenNaoServeComoAccessToken() {
+        String refresh = jwtService.generateRefreshToken(maria);
+
+        assertThat(jwtService.isAccessTokenValid(refresh, maria)).isFalse();
+    }
+
+    @Test
+    void accessTokenNaoServeComoRefreshToken() {
+        String access = jwtService.generateToken(maria);
+
+        assertThat(jwtService.isRefreshTokenValid(access, maria)).isFalse();
+    }
+
+    @Test
+    void cadaTokenLevaOSeuTipo() {
+        String tipoAccess = jwtService.extractClaim(jwtService.generateToken(maria), c -> c.get("type", String.class));
+        String tipoRefresh = jwtService.extractClaim(jwtService.generateRefreshToken(maria), c -> c.get("type", String.class));
+
+        assertThat(tipoAccess).isEqualTo("access");
+        assertThat(tipoRefresh).isEqualTo("refresh");
     }
 
     @Test
@@ -65,7 +88,7 @@ class JwtServiceTest {
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", -1_000L);
         String expirado = jwtService.generateToken(maria);
 
-        assertThatThrownBy(() -> jwtService.isTokenValid(expirado, maria))
+        assertThatThrownBy(() -> jwtService.isAccessTokenValid(expirado, maria))
                 .isInstanceOf(ExpiredJwtException.class);
     }
 
