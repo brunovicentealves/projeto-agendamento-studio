@@ -128,7 +128,7 @@ A chave do JWT e o usuário e a senha dos bancos **não ficam no repositório**.
 | `MONGO_USER` / `MONGO_PASSWORD` | Usuário e senha do MongoDB do cadastro e dos agendamentos |
 
 - O `subir-docker.ps1` cria o `.env` (ou completa o que faltar) com valores aleatórios.
-- O PostgreSQL e o MongoDB só usam a senha do `.env` **quando o volume é criado**. Se os bancos já tinham dados, o script troca a senha lá dentro na mesma hora em que cria a senha nova, e os dados ficam. Se você mudar uma senha à mão no `.env` depois, troque também dentro do banco (ou recrie com `docker compose down -v`, que apaga os dados).
+- O PostgreSQL e o MongoDB só usam a senha do `.env` **quando o volume é criado**. Por isso, a cada subida o script deixa a senha dentro dos bancos igual à do `.env` (vale para bancos antigos com `auth123`/`admin123`), e os dados ficam. A troca automática do MongoDB só funciona a partir da senha antiga `admin123`; se mudar a senha do Mongo à mão no `.env` depois, troque também dentro do banco.
 - Para rodar um backend fora do Docker (IntelliJ), coloque nas variáveis de ambiente da configuração de execução: `JWT_SECRET`, e `SPRING_DATASOURCE_USERNAME`/`SPRING_DATASOURCE_PASSWORD` (auth) ou `SPRING_DATA_MONGODB_URI` (cadastro e agendamento), com os valores do `.env`.
 
 Trocar a `JWT_SECRET` encerra todas as sessões abertas: todo mundo precisa entrar de novo.

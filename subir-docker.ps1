@@ -6,7 +6,7 @@
 #      mantendo a versão atual e qualquer imagem em uso por um container
 #   4. apaga imagens soltas (<none>) e o cache de build
 #   Antes de tudo, completa o .env (chave JWT e usuário/senha do PostgreSQL e do MongoDB) com valores
-#   aleatórios e, se os bancos já tinham dados, troca a senha lá dentro (os dados ficam).
+#   aleatórios e deixa a senha dentro dos bancos igual à do .env (os dados ficam).
 #   O histórico de builds do Docker Desktop é limpo no começo (antes do build): sobra só o da última subida.
 #
 # Não mexe em postgres, mongo, kubernetes nem em nenhuma outra imagem. Os volumes (dados) ficam.
@@ -121,43 +121,38 @@ function Wait-Container([string]$servico, [string[]]$teste) {
     throw "O $servico não ficou pronto a tempo. Veja: docker compose logs $servico"
 }
 
-function Update-SenhasDosBancos([string[]]$criadas) {
+function Sync-SenhasDosBancos {
     # Postgres e Mongo só usam a senha do .env quando o volume é criado. Se o volume já existia
-    # (com as senhas antigas auth123/admin123), troca a senha lá dentro para a nova do .env.
-    # Roda só quando a senha acabou de ser criada no .env; em volume novo não muda nada.
-    if (-not ($criadas -contains 'POSTGRES_PASSWORD' -or $criadas -contains 'MONGO_PASSWORD')) { return }
+    # (por exemplo com as senhas antigas auth123/admin123), deixa a senha lá dentro igual à do .env.
+    # Roda a cada subida; quando já está igual, não muda nada. Os dados ficam.
     $valores = Read-ArquivoEnv (Join-Path $PSScriptRoot '.env')
 
-    Write-Etapa 'Trocando as senhas dentro dos bancos (os dados ficam)'
+    Write-Etapa 'Conferindo as senhas dos bancos com o .env (os dados ficam)'
     Invoke-Docker compose up -d postgres-auth mongodb
 
-    if ($criadas -contains 'POSTGRES_PASSWORD') {
-        $usuario = $valores['POSTGRES_USER']
-        Wait-Container 'postgres-auth' @('pg_isready', '-U', $usuario, '-d', 'auth_db')
-        # dentro do container o psql entra sem senha (conexão local)
-        Invoke-Docker compose exec -T postgres-auth psql -U $usuario -d auth_db -v ON_ERROR_STOP=1 `
-            -c "ALTER USER $usuario WITH PASSWORD '$($valores['POSTGRES_PASSWORD'])';"
-        Write-Host 'PostgreSQL: senha trocada.'
-    }
+    $usuario = $valores['POSTGRES_USER']
+    Wait-Container 'postgres-auth' @('pg_isready', '-U', $usuario, '-d', 'auth_db')
+    # dentro do container o psql entra sem senha (conexão local); repetir a mesma senha não faz mal
+    & docker compose exec -T postgres-auth psql -U $usuario -d auth_db -v ON_ERROR_STOP=1 -q `
+        -c "ALTER USER $usuario WITH PASSWORD '$($valores['POSTGRES_PASSWORD'])';" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Não consegui acertar a senha do PostgreSQL para o usuário $usuario." }
+    Write-Host 'PostgreSQL: senha igual à do .env.'
 
-    if ($criadas -contains 'MONGO_PASSWORD') {
-        $usuario = $valores['MONGO_USER']
-        $nova = $valores['MONGO_PASSWORD']
-        Wait-Container 'mongodb' @('mongosh', '--quiet', '--eval', "db.adminCommand('ping')")
-        & docker compose exec -T mongodb mongosh --quiet -u $usuario -p admin123 --authenticationDatabase admin `
-            --eval "db.getSiblingDB('admin').changeUserPassword('$usuario', '$nova')" *> $null
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host 'MongoDB: senha trocada.'
-        } else {
-            # volume novo: o usuário já nasceu com a senha nova
-            & docker compose exec -T mongodb mongosh --quiet -u $usuario -p $nova --authenticationDatabase admin `
-                --eval "db.adminCommand('ping')" *> $null
-            if ($LASTEXITCODE -ne 0) {
-                throw 'Não consegui trocar a senha do MongoDB: nem a senha antiga (admin123) nem a nova funcionaram.'
-            }
-            Write-Host 'MongoDB: já está com a senha nova.'
-        }
+    $usuario = $valores['MONGO_USER']
+    $nova = $valores['MONGO_PASSWORD']
+    Wait-Container 'mongodb' @('mongosh', '--quiet', '--eval', "db.adminCommand('ping')")
+    & docker compose exec -T mongodb mongosh --quiet -u $usuario -p $nova --authenticationDatabase admin `
+        --eval "db.adminCommand('ping')" *> $null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host 'MongoDB: senha igual à do .env.'
+        return
     }
+    & docker compose exec -T mongodb mongosh --quiet -u $usuario -p admin123 --authenticationDatabase admin `
+        --eval "db.getSiblingDB('admin').changeUserPassword('$usuario', '$nova')" *> $null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Não consegui acertar a senha do MongoDB: nem a do .env nem a antiga (admin123) funcionaram para o usuário $usuario."
+    }
+    Write-Host 'MongoDB: senha antiga trocada pela do .env.'
 }
 
 function Get-ImagensDoProjeto {
@@ -188,7 +183,7 @@ function Remove-ImagensAntigas([string]$versaoAtual) {
 }
 
 try {
-    $criadasNoEnv = Initialize-ArquivoEnv
+    Initialize-ArquivoEnv | Out-Null
     if (-not $Versao) { $Versao = Get-VersaoAutomatica }
     $env:VERSAO = $Versao
 
@@ -204,7 +199,7 @@ try {
         Assert-DockerRespondendo 'limpar o histórico de builds'
     }
 
-    Update-SenhasDosBancos $criadasNoEnv
+    Sync-SenhasDosBancos
 
     Write-Etapa "Construindo as imagens - versão $Versao"
     Invoke-Docker compose build
