@@ -5,7 +5,8 @@
 #   3. apaga as imagens antigas SÓ deste projeto (salaonamao/* e as antigas projeto_agendamento_studio-*),
 #      mantendo a versão atual e qualquer imagem em uso por um container
 #   4. apaga imagens soltas (<none>) e o cache de build
-#   Antes de tudo, cria o .env com uma chave JWT aleatória se ele ainda não existir.
+#   Antes de tudo, completa o .env (chave JWT e usuário/senha do PostgreSQL e do MongoDB) com valores
+#   aleatórios e, se os bancos já tinham dados, troca a senha lá dentro (os dados ficam).
 #   O histórico de builds do Docker Desktop é limpo no começo (antes do build): sobra só o da última subida.
 #
 # Não mexe em postgres, mongo, kubernetes nem em nenhuma outra imagem. Os volumes (dados) ficam.
@@ -57,20 +58,106 @@ function Get-VersaoAutomatica {
     return $hash
 }
 
-function Initialize-ArquivoEnv {
-    # A chave do JWT não fica no git: vem do .env. Na primeira vez, cria um com chave aleatória.
-    $arquivo = Join-Path $PSScriptRoot '.env'
-    if (Test-Path $arquivo) {
-        if (-not (Select-String -Path $arquivo -Pattern '^\s*JWT_SECRET\s*=\s*\S' -Quiet)) {
-            throw "O arquivo .env existe, mas está sem JWT_SECRET. Preencha ou apague o .env para criar um novo."
-        }
-        return
-    }
+function New-ValorAleatorio([int]$tamanho) {
+    # letras e números: sem caracteres especiais, para não quebrar a URL do Mongo nem o SQL
+    $letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.ToCharArray()
+    $bytes = New-Object byte[] $tamanho
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return -join ($bytes | ForEach-Object { $letras[$_ % $letras.Length] })
+}
+
+function New-ChaveJwt {
     $bytes = New-Object byte[] 64
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-    $chave = [Convert]::ToBase64String($bytes)
-    Set-Content -Path $arquivo -Value "JWT_SECRET=$chave" -Encoding Ascii
-    Write-Host 'Criado o arquivo .env com uma chave JWT nova (ele não vai para o git).' -ForegroundColor Yellow
+    return [Convert]::ToBase64String($bytes)
+}
+
+function Read-ArquivoEnv([string]$arquivo) {
+    $valores = @{}
+    if (Test-Path $arquivo) {
+        Get-Content $arquivo | ForEach-Object {
+            if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { $valores[$Matches[1]] = $Matches[2] }
+        }
+    }
+    return $valores
+}
+
+function Initialize-ArquivoEnv {
+    # Segredos não ficam no git: vêm do .env. O que faltar no arquivo é criado aqui, com valor aleatório.
+    # Devolve os nomes das variáveis que foram criadas agora.
+    $arquivo = Join-Path $PSScriptRoot '.env'
+    $atuais = Read-ArquivoEnv $arquivo
+    $padroes = [ordered]@{
+        JWT_SECRET        = { New-ChaveJwt }
+        POSTGRES_USER     = { 'auth' }
+        POSTGRES_PASSWORD = { New-ValorAleatorio 32 }
+        MONGO_USER        = { 'admin' }
+        MONGO_PASSWORD    = { New-ValorAleatorio 32 }
+    }
+    $criadas = @()
+    $linhas = @()
+    foreach ($nome in $padroes.Keys) {
+        if (-not $atuais[$nome]) {
+            $linhas += "$nome=$(& $padroes[$nome])"
+            $criadas += $nome
+        }
+    }
+    if ($criadas.Count -gt 0) {
+        if ((Test-Path $arquivo) -and ((Get-Content $arquivo -Raw) -notmatch "(\r?\n)$")) {
+            Add-Content -Path $arquivo -Value '' -Encoding Ascii
+        }
+        Add-Content -Path $arquivo -Value $linhas -Encoding Ascii
+        Write-Host "Criado no .env (fora do git): $($criadas -join ', ')" -ForegroundColor Yellow
+    }
+    return $criadas
+}
+
+function Wait-Container([string]$servico, [string[]]$teste) {
+    for ($i = 0; $i -lt 30; $i++) {
+        & docker compose exec -T $servico @teste *> $null
+        if ($LASTEXITCODE -eq 0) { return }
+        Start-Sleep -Seconds 2
+    }
+    throw "O $servico não ficou pronto a tempo. Veja: docker compose logs $servico"
+}
+
+function Update-SenhasDosBancos([string[]]$criadas) {
+    # Postgres e Mongo só usam a senha do .env quando o volume é criado. Se o volume já existia
+    # (com as senhas antigas auth123/admin123), troca a senha lá dentro para a nova do .env.
+    # Roda só quando a senha acabou de ser criada no .env; em volume novo não muda nada.
+    if (-not ($criadas -contains 'POSTGRES_PASSWORD' -or $criadas -contains 'MONGO_PASSWORD')) { return }
+    $valores = Read-ArquivoEnv (Join-Path $PSScriptRoot '.env')
+
+    Write-Etapa 'Trocando as senhas dentro dos bancos (os dados ficam)'
+    Invoke-Docker compose up -d postgres-auth mongodb
+
+    if ($criadas -contains 'POSTGRES_PASSWORD') {
+        $usuario = $valores['POSTGRES_USER']
+        Wait-Container 'postgres-auth' @('pg_isready', '-U', $usuario, '-d', 'auth_db')
+        # dentro do container o psql entra sem senha (conexão local)
+        Invoke-Docker compose exec -T postgres-auth psql -U $usuario -d auth_db -v ON_ERROR_STOP=1 `
+            -c "ALTER USER $usuario WITH PASSWORD '$($valores['POSTGRES_PASSWORD'])';"
+        Write-Host 'PostgreSQL: senha trocada.'
+    }
+
+    if ($criadas -contains 'MONGO_PASSWORD') {
+        $usuario = $valores['MONGO_USER']
+        $nova = $valores['MONGO_PASSWORD']
+        Wait-Container 'mongodb' @('mongosh', '--quiet', '--eval', "db.adminCommand('ping')")
+        & docker compose exec -T mongodb mongosh --quiet -u $usuario -p admin123 --authenticationDatabase admin `
+            --eval "db.getSiblingDB('admin').changeUserPassword('$usuario', '$nova')" *> $null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host 'MongoDB: senha trocada.'
+        } else {
+            # volume novo: o usuário já nasceu com a senha nova
+            & docker compose exec -T mongodb mongosh --quiet -u $usuario -p $nova --authenticationDatabase admin `
+                --eval "db.adminCommand('ping')" *> $null
+            if ($LASTEXITCODE -ne 0) {
+                throw 'Não consegui trocar a senha do MongoDB: nem a senha antiga (admin123) nem a nova funcionaram.'
+            }
+            Write-Host 'MongoDB: já está com a senha nova.'
+        }
+    }
 }
 
 function Get-ImagensDoProjeto {
@@ -101,7 +188,7 @@ function Remove-ImagensAntigas([string]$versaoAtual) {
 }
 
 try {
-    Initialize-ArquivoEnv
+    $criadasNoEnv = Initialize-ArquivoEnv
     if (-not $Versao) { $Versao = Get-VersaoAutomatica }
     $env:VERSAO = $Versao
 
@@ -116,6 +203,8 @@ try {
         }
         Assert-DockerRespondendo 'limpar o histórico de builds'
     }
+
+    Update-SenhasDosBancos $criadasNoEnv
 
     Write-Etapa "Construindo as imagens - versão $Versao"
     Invoke-Docker compose build

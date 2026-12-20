@@ -117,15 +117,21 @@ Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB 
 4. Quando uma API responde 401, o front chama `POST /api/auth/refresh` sozinho, recebe um access token novo e repete a chamada. Cada renovação **troca** o refresh token (o antigo deixa de valer). Se alguém tentar usar um refresh token já trocado, todas as sessões do usuário são encerradas.
 5. O botão **Sair** chama `POST /api/auth/logout`, que revoga o refresh token.
 
-### Chave do JWT (`JWT_SECRET`)
+### Segredos no arquivo `.env`
 
-A chave **não fica mais no repositório**. Ela vem do arquivo `.env` na raiz do projeto, que está no `.gitignore`:
+A chave do JWT e o usuário e a senha dos bancos **não ficam no repositório**. Eles vêm do arquivo `.env` na raiz do projeto, que está no `.gitignore`:
 
-- o `subir-docker.ps1` cria o `.env` com uma chave aleatória na primeira vez;
-- para criar à mão, crie o `.env` com a linha `JWT_SECRET=<chave em base64 de pelo menos 32 bytes>`;
-- para rodar um backend fora do Docker (IntelliJ), coloque `JWT_SECRET` nas variáveis de ambiente da configuração de execução, com o mesmo valor do `.env`.
+| Variável | Para que serve |
+|---|---|
+| `JWT_SECRET` | Chave (base64, pelo menos 32 bytes) que assina e confere os tokens nos três backends |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` | Usuário e senha do PostgreSQL do login |
+| `MONGO_USER` / `MONGO_PASSWORD` | Usuário e senha do MongoDB do cadastro e dos agendamentos |
 
-Trocar a chave encerra todas as sessões abertas: todo mundo precisa entrar de novo.
+- O `subir-docker.ps1` cria o `.env` (ou completa o que faltar) com valores aleatórios.
+- O PostgreSQL e o MongoDB só usam a senha do `.env` **quando o volume é criado**. Se os bancos já tinham dados, o script troca a senha lá dentro na mesma hora em que cria a senha nova, e os dados ficam. Se você mudar uma senha à mão no `.env` depois, troque também dentro do banco (ou recrie com `docker compose down -v`, que apaga os dados).
+- Para rodar um backend fora do Docker (IntelliJ), coloque nas variáveis de ambiente da configuração de execução: `JWT_SECRET`, e `SPRING_DATASOURCE_USERNAME`/`SPRING_DATASOURCE_PASSWORD` (auth) ou `SPRING_DATA_MONGODB_URI` (cadastro e agendamento), com os valores do `.env`.
+
+Trocar a `JWT_SECRET` encerra todas as sessões abertas: todo mundo precisa entrar de novo.
 
 Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.
 
@@ -229,4 +235,4 @@ Veja se o `backend-auth` está de pé com `docker compose ps` e confira os logs 
 
 ## Aviso sobre senhas
 
-As senhas que aparecem nos arquivos de configuração (`admin123` do MongoDB e usuários de teste) são **apenas para desenvolvimento**. Antes de colocar o sistema em produção, troque todas e passe-as por variáveis de ambiente, como já é feito com a `JWT_SECRET`.
+A chave do JWT e as senhas dos bancos ficam só no `.env`. As senhas dos usuários de teste do login (`admin123` e `user123`) são **apenas para desenvolvimento**: antes de usar em produção, desligue a criação deles (`app.usuarios-teste.criar=false`).

@@ -7,12 +7,12 @@ services:
       - "5432:5432"
     environment:
       - POSTGRES_DB=auth_db
-      - POSTGRES_USER=auth
-      - POSTGRES_PASSWORD=auth123
+      - POSTGRES_USER=${POSTGRES_USER:?Falta POSTGRES_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
     volumes:
       - postgres-auth-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth -d auth_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d auth_db"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,8 +31,8 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/auth_db
-      - SPRING_DATASOURCE_USERNAME=auth
-      - SPRING_DATASOURCE_PASSWORD=auth123
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?Falta POSTGRES_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
       # Vem do arquivo .env desta pasta (fora do git)
       - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (pode copiar o .env da raiz do projeto)}
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
