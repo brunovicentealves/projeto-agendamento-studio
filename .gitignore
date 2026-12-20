@@ -4,7 +4,7 @@ dist/
 .angular/
 target/
 
-# Segredos (a chave do JWT fica no .env; o modelo é o .env.example)
+# Segredos (a chave do JWT fica no .env)
 .env
 
 # IDEs

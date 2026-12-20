@@ -62,7 +62,7 @@ function Initialize-ArquivoEnv {
     $arquivo = Join-Path $PSScriptRoot '.env'
     if (Test-Path $arquivo) {
         if (-not (Select-String -Path $arquivo -Pattern '^\s*JWT_SECRET\s*=\s*\S' -Quiet)) {
-            throw "O arquivo .env existe, mas está sem JWT_SECRET. Preencha (veja o .env.example) ou apague o .env para criar um novo."
+            throw "O arquivo .env existe, mas está sem JWT_SECRET. Preencha ou apague o .env para criar um novo."
         }
         return
     }

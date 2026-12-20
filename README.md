@@ -122,7 +122,7 @@ Use `docker compose down -v` só se quiser **apagar também os dados do MongoDB 
 A chave **não fica mais no repositório**. Ela vem do arquivo `.env` na raiz do projeto, que está no `.gitignore`:
 
 - o `subir-docker.ps1` cria o `.env` com uma chave aleatória na primeira vez;
-- para criar à mão, copie o `.env.example` para `.env` e gere uma chave (veja o comando no próprio arquivo);
+- para criar à mão, crie o `.env` com a linha `JWT_SECRET=<chave em base64 de pelo menos 32 bytes>`;
 - para rodar um backend fora do Docker (IntelliJ), coloque `JWT_SECRET` nas variáveis de ambiente da configuração de execução, com o mesmo valor do `.env`.
 
 Trocar a chave encerra todas as sessões abertas: todo mundo precisa entrar de novo.

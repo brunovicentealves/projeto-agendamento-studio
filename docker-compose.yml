@@ -35,7 +35,7 @@ services:
       - SPRING_DATASOURCE_PASSWORD=auth123
       # Mesma chave nos três backends: o auth assina o token e os outros validam.
       # Vem do arquivo .env (fora do git); o subir-docker.ps1 cria um com chave aleatória.
-      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (veja o .env.example ou rode o subir-docker.ps1)}
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
     networks:
       - app-network
 
@@ -48,7 +48,7 @@ services:
       - "8081:8081"
     environment:
       - SPRING_DATA_MONGODB_URI=mongodb://admin:admin123@mongodb:27017/cadastro_db?authSource=admin
-      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (veja o .env.example ou rode o subir-docker.ps1)}
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
     depends_on:
       - mongodb
     networks:
@@ -63,7 +63,7 @@ services:
       - "8082:8082"
     environment:
       - SPRING_DATA_MONGODB_URI=mongodb://admin:admin123@mongodb:27017/agendamento_db?authSource=admin
-      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (veja o .env.example ou rode o subir-docker.ps1)}
+      - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
       # Confere cliente e procedimentos no cadastro pela rede interna do Docker
       - CADASTRO_API_URL=http://backend-cadastro:8081
     depends_on:
