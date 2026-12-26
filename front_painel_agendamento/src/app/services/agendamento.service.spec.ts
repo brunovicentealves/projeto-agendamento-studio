@@ -54,6 +54,18 @@ describe('AgendamentoService', () => {
     expect(resposta).toEqual([agendamento]);
   });
 
+  it('agendamentosDoDia faz GET com a data e sem filtro de usuário', () => {
+    let resposta: Agendamento[] | undefined;
+
+    service.agendamentosDoDia('2026-12-16').subscribe(lista => resposta = lista);
+
+    const req = http.expectOne(r => r.url === API);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('data')).toBe('2026-12-16');
+    req.flush([agendamento]);
+    expect(resposta).toEqual([agendamento]);
+  });
+
   it('agendar repassa o erro da API para quem chamou', () => {
     let status = 0;
 

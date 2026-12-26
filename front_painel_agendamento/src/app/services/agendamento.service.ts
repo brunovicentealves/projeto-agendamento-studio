@@ -23,6 +23,11 @@ export class AgendamentoService {
     return this.http.get<Agendamento[]>(`${this.apiUrl}/meus`, { params });
   }
 
+  /** Agendamentos do dia (AAAA-MM-DD) de todo o salão, com qualquer status, em ordem de horário. */
+  agendamentosDoDia(data: string): Observable<Agendamento[]> {
+    return this.http.get<Agendamento[]>(this.apiUrl, { params: new HttpParams().set('data', data) });
+  }
+
   /**
    * Cancela sem excluir: o agendamento fica com status CANCELADO, para o histórico.
    * 200 cancelado | 404 não encontrado | 422 já cancelado ou concluído.
