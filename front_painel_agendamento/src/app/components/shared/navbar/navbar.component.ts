@@ -6,14 +6,14 @@ import { AuthResponse } from '../../../models/auth.model';
 
 /**
  * Barra de navegação do painel.
- * Em telas grandes (desktop) mostra tudo em linha; em tablet e celular
+ * Em telas grandes (a partir de 1200px) mostra tudo em linha; abaixo disso
  * os itens ficam recolhidos no menu sanduíche.
  */
 @Component({
   standalone: false,
   selector: 'app-navbar',
   template: `
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary px-3 shadow-sm">
+    <nav class="navbar navbar-expand-xl navbar-dark bg-primary px-3 shadow-sm">
       <div class="container-fluid">
         <a class="navbar-brand fw-bold" routerLink="/dashboard" (click)="closeMenu()">SalãoNaMão</a>
 
@@ -24,7 +24,7 @@ import { AuthResponse } from '../../../models/auth.model';
         </button>
 
         <div class="collapse navbar-collapse" id="painelNavbar" [class.show]="menuOpen">
-          <ul class="navbar-nav me-auto mt-3 mt-lg-0 gap-2">
+          <ul class="navbar-nav me-auto mt-3 mt-xl-0 gap-2">
             <li class="nav-item">
               <a class="btn btn-nav" routerLink="/clientes" [class.active]="areaClientes()" (click)="closeMenu()">
                 <i class="bi bi-people me-1"></i> Clientes
@@ -45,9 +45,14 @@ import { AuthResponse } from '../../../models/auth.model';
                 <i class="bi bi-calendar-week me-1"></i> Minha agenda
               </a>
             </li>
+            <li class="nav-item">
+              <a class="btn btn-nav" routerLink="/agendamentos/lembretes" [class.active]="areaLembretes()" (click)="closeMenu()">
+                <i class="bi bi-whatsapp me-1"></i> Lembretes
+              </a>
+            </li>
           </ul>
 
-          <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 mt-3 mt-lg-0 pb-2 pb-lg-0">
+          <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-2 gap-xl-3 mt-3 mt-xl-0 pb-2 pb-xl-0">
             <span class="navbar-text text-white d-flex align-items-center">
               <i class="bi bi-person-circle fs-5 me-2"></i>
               <span>
@@ -79,7 +84,7 @@ import { AuthResponse } from '../../../models/auth.model';
     }
 
     /* No menu sanduíche os botões ocupam a largura toda, mais fáceis de tocar */
-    @media (max-width: 991.98px) {
+    @media (max-width: 1199.98px) {
       .btn-nav,
       .navbar-collapse .btn-light {
         width: 100%;
@@ -113,6 +118,11 @@ export class NavbarComponent {
   /** Destaca "Minha agenda" no calendário. */
   areaAgenda(): boolean {
     return this.router.url.startsWith('/agendamentos/calendario');
+  }
+
+  /** Destaca "Lembretes" na lista de clientes de amanhã. */
+  areaLembretes(): boolean {
+    return this.router.url.startsWith('/agendamentos/lembretes');
   }
 
   toggleMenu(): void {

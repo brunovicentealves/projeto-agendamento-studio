@@ -9,6 +9,7 @@ import { ProcedimentosListaComponent } from './components/procedimentos-lista/pr
 import { CadastroProcedimentoComponent } from './components/cadastro-procedimento/cadastro-procedimento.component';
 import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/cadastro-agendamento.component';
 import { CalendarioComponent } from './components/calendario/calendario.component';
+import { LembretesComponent } from './components/lembretes/lembretes.component';
 import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent, canActivate: [authGuard] },
   { path: 'agendamentos/novo', component: CadastroAgendamentoComponent, canActivate: [authGuard] },
   { path: 'agendamentos/calendario', component: CalendarioComponent, canActivate: [authGuard] },
+  { path: 'agendamentos/lembretes', component: LembretesComponent, canActivate: [authGuard] },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

@@ -20,6 +20,11 @@ export class PessoaService {
     return this.http.get<any[]>(this.apiUrl);
   }
 
+  /** 404 se o cliente não existir. */
+  buscarPorId(id: string): Observable<Pessoa> {
+    return this.http.get<Pessoa>(`${this.apiUrl}/${encodeURIComponent(id)}`);
+  }
+
   /** Busca paginada: o termo filtra por nome, e-mail, CPF, telefone ou cidade. */
   buscarPessoas(termo: string, pagina: number, tamanho: number): Observable<PageResponse<Pessoa>> {
     let params = new HttpParams()
