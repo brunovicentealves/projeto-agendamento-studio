@@ -4,7 +4,8 @@ services:
   postgres-auth:
     image: postgres:16-alpine
     ports:
-      - "5432:5432"
+      # 127.0.0.1: só este computador acessa o banco; o resto da rede não
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_DB=auth_db
       - POSTGRES_USER=${POSTGRES_USER:?Falta POSTGRES_USER no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
