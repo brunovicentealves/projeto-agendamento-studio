@@ -20,7 +20,7 @@ import { nomeDoMes, opcoesDeMes, plural } from './dashboard.util';
       <div class="card border-0 shadow-sm p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
           <div>
-            <h2 class="mb-0">Dashboard</h2>
+            <h1 class="h2 mb-0 titulo-da-tela">Dashboard</h1>
             <span class="text-muted">Resumo do salão em <span id="nome-mes">{{ nomeDoMesExibido() }}</span></span>
           </div>
           <div class="d-flex align-items-center gap-2">
@@ -97,7 +97,7 @@ import { nomeDoMes, opcoesDeMes, plural } from './dashboard.util';
           <details class="mt-3">
             <summary class="text-muted small">Ver os números por dia em tabela</summary>
             <p *ngIf="diasComMovimento().length === 0" class="small text-muted mt-2 mb-0">Nenhum movimento neste mês.</p>
-            <div *ngIf="diasComMovimento().length > 0" class="table-responsive">
+            <div *ngIf="diasComMovimento().length > 0" class="table-responsive" tabindex="0" role="region" aria-label="Números por dia">
             <table class="table table-sm mt-2 mb-0 painel-tabela">
               <thead><tr><th>Dia</th><th class="text-end">Meu faturamento</th><th class="text-end">Cancelamentos</th><th class="text-end">Procedimentos realizados</th></tr></thead>
               <tbody>

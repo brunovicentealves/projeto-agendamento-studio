@@ -1,0 +1,6 @@
+{
+  "/api/auth": { "target": "http://localhost:8080" },
+  "/api/pessoas": { "target": "http://localhost:8081" },
+  "/api/procedimentos": { "target": "http://localhost:8081" },
+  "/api/agendamentos": { "target": "http://localhost:8082" }
+}

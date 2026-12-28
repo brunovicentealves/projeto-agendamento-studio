@@ -13,7 +13,7 @@ import { AuthResponse, LoginRequest } from '../models/auth.model';
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8080/api/auth';
+  private readonly apiUrl = '/api/auth';
   private readonly comCookie = { withCredentials: true };
   private readonly currentUserSubject = new BehaviorSubject<AuthResponse | null>(null);
 

@@ -84,6 +84,8 @@ Os seis serviços (`frontend`, `backend-auth`, `backend-cadastro`, `backend-agen
 | Swagger da API de cadastro | http://localhost:8081/swagger-ui.html |
 | Swagger da API de agendamento | http://localhost:8082/swagger-ui.html |
 
+**Para abrir no celular:** com o celular na mesma rede Wi-Fi, acesse `http://<IP do computador>:4200` (no Windows, o comando `ipconfig` mostra o IP em "Endereço IPv4"). Se não abrir, libere a porta 4200 no Firewall do Windows. O nginx do front repassa as chamadas de `/api` para os três backends, então só essa porta é necessária.
+
 ### 6. Faça login
 
 A API de autenticação já sobe com dois usuários de teste:

@@ -7,31 +7,31 @@ import { Router } from '@angular/router';
   standalone: false,
   selector: 'app-login',
   template: `
-    <div class="auth-page">
+    <main class="auth-page">
       <div class="card-container">
         <div class="card shadow-2xl animate-fade-in">
           <div class="card-body p-4 p-md-5">
             <!-- Título e Subtítulo -->
             <div class="text-center mb-4">
-              <h2 class="brand-title">SalãoNaMão</h2>
+              <h1 class="brand-title">SalãoNaMão</h1>
               <p class="brand-subtitle mt-2">Bem-vindo!<br>Faça login para gerenciar seu salão.</p>
             </div>
 
             <!-- Formulário -->
             <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-4">
               <div class="mb-4">
-                <label class="form-label small fw-bold text-muted text-uppercase">Usuário</label>
+                <label for="username" class="form-label small fw-bold text-muted text-uppercase">Usuário</label>
                 <div class="input-group">
                   <span class="input-group-text bg-light border-0"><i class="bi bi-person"></i></span>
-                  <input formControlName="username" class="form-control bg-light border-0 py-2 shadow-none" placeholder="Digite seu usuário">
+                  <input id="username" autocomplete="username" autocapitalize="none" formControlName="username" class="form-control bg-light border-0 py-2 shadow-none" placeholder="Digite seu usuário">
                 </div>
               </div>
 
               <div class="mb-4">
-                <label class="form-label small fw-bold text-muted text-uppercase">Senha</label>
+                <label for="password" class="form-label small fw-bold text-muted text-uppercase">Senha</label>
                 <div class="input-group">
                   <span class="input-group-text bg-light border-0"><i class="bi bi-lock"></i></span>
-                  <input type="password" formControlName="password" class="form-control bg-light border-0 py-2 shadow-none" placeholder="******">
+                  <input type="password" id="password" autocomplete="current-password" formControlName="password" class="form-control bg-light border-0 py-2 shadow-none" placeholder="******">
                 </div>
               </div>
 
@@ -39,18 +39,18 @@ import { Router } from '@angular/router';
                 Entrar
               </button>
 
-              <div *ngIf="error()" class="alert alert-danger mt-3 text-center small border-0 py-2">{{ error() }}</div>
+              <div *ngIf="error()" role="alert" class="alert alert-danger mt-3 text-center small border-0 py-2">{{ error() }}</div>
             </form>
 
             <div class="mt-4 text-center">
-              <a routerLink="/register" class="text-decoration-none text-primary fw-semibold small">
+              <a routerLink="/register" class="link-auth text-decoration-none text-primary fw-semibold small">
                 Não tem uma conta? <span class="text-decoration-underline">Cadastre-se</span>
               </a>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   `,
   styleUrls: ['../shared/auth-layout.css']
 })

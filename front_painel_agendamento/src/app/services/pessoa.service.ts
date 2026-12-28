@@ -8,7 +8,7 @@ import { PageResponse } from '../models/page-response.model';
   providedIn: 'root'
 })
 export class PessoaService {
-  private apiUrl = 'http://localhost:8081/api/pessoas';
+  private apiUrl = '/api/pessoas';
 
   constructor(private http: HttpClient) {}
 

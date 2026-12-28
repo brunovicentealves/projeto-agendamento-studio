@@ -29,11 +29,11 @@ export function mensagemDoLembrete({ clienteNome, agendamentos }: Lembrete): str
   return `Olá, ${primeiroNome}! Lembrando ${oQue} amanhã, ${diaMes(agendamentos[0].data)}, ${horarios}. Podemos confirmar?`;
 }
 
-/** Link que abre a conversa com o texto pronto; null se o telefone não tiver DDD + número. */
-export function linkDoWhatsApp(telefone: string | null, mensagem: string): string | null {
+/** Link que abre a conversa, com o texto pronto se houver; null se o telefone não tiver DDD + número. */
+export function linkDoWhatsApp(telefone: string | null, mensagem = ''): string | null {
   const digitos = (telefone ?? '').replace(/\D/g, '');
   return /^\d{10,11}$/.test(digitos)
-    ? `https://wa.me/${DDI_BRASIL}${digitos}?text=${encodeURIComponent(mensagem)}`
+    ? `https://wa.me/${DDI_BRASIL}${digitos}${mensagem && `?text=${encodeURIComponent(mensagem)}`}`
     : null;
 }
 

@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { AuthResponse } from '../models/auth.model';
 
 describe('AuthService', () => {
-  const API = 'http://localhost:8080/api/auth';
+  const API = '/api/auth';
 
   let service: AuthService;
   let http: HttpTestingController;

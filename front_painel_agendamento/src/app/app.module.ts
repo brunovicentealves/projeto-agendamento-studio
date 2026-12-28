@@ -16,6 +16,7 @@ import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/
 import { CalendarioComponent } from './components/calendario/calendario.component';
 import { LembretesComponent } from './components/lembretes/lembretes.component';
 import { MascaraDirective } from './shared/mascara.directive';
+import { DialogoDirective } from './shared/dialogo.directive';
 import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
 import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
 import { GraficoBarrasDiarioComponent } from './components/shared/grafico-barras-diario/grafico-barras-diario.component';
@@ -35,6 +36,7 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     GraficoBarrasDiarioComponent,
     ClientesListaComponent,
     MascaraDirective,
+    DialogoDirective,
     ProcedimentosListaComponent,
     CadastroProcedimentoComponent,
     CadastroAgendamentoComponent,

@@ -1,7 +1,7 @@
 /* Estilos compartilhados das telas de autenticação (login e cadastro) */
 .auth-page {
   min-height: 100vh;
-  width: 100vw;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -42,7 +42,7 @@
 
 .brand-title {
   font-weight: 800;
-  color: #7c3aed; /* Roxo vibrante */
+  color: var(--marca);
   letter-spacing: -0.5px;
   font-size: 1.85rem;
 }
@@ -54,15 +54,15 @@
 }
 
 .btn-primary {
-  background-color: #8b5cf6;
-  border-color: #8b5cf6;
+  background-color: var(--marca);
+  border-color: var(--marca);
   border-radius: 14px;
   transition: all 0.3s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #7c3aed;
-  border-color: #7c3aed;
+  background-color: var(--marca-escura);
+  border-color: var(--marca-escura);
   transform: translateY(-2px);
   box-shadow: 0 10px 15px -3px rgba(124, 58, 237, 0.3);
 }
@@ -75,7 +75,8 @@
 
 .form-control {
   border-radius: 12px;
-  font-size: 0.9rem;
+  /* menor que 16px, o iPhone dá zoom ao tocar no campo */
+  font-size: 1rem;
 }
 
 .input-group-text {
@@ -93,4 +94,22 @@
 
 .animate-fade-in {
   animation: fade-in 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.link-auth {
+  display: inline-block;
+  padding: 0.75rem;
+}
+
+.form-control:focus-visible {
+  outline: 2px solid var(--marca);
+}
+
+@media (max-width: 991.98px) {
+  /* fundo fixo trava a rolagem no celular */
+  .auth-page { background-attachment: scroll; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in { animation: none; }
 }

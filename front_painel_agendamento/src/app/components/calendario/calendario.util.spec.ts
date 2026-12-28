@@ -1,6 +1,6 @@
 import { Agendamento } from '../../models/agendamento.model';
 import {
-  horasDoDia, inicioDaSemana, mesmoMes, navegar, periodoVisivel, porDia, posicionar, somarDias
+  horasDoDia, inicioDaSemana, linhaDoDia, mesmoMes, navegar, periodoVisivel, porDia, posicionar, proximoHorario, somarDias
 } from './calendario.util';
 
 function agendamento(id: string, data: string, inicio: string, fim: string): Agendamento {
@@ -138,5 +138,43 @@ describe('calendario.util', () => {
     expect(horas[0]).toBe('08:00');
     expect(horas[horas.length - 1]).toBe('19:00');
     expect(horas.length).toBe(12);
+  });
+
+  describe('visão de dia', () => {
+    const resumo = (lista: Agendamento[], livreDesde = '08:00'): string[] =>
+      linhaDoDia(lista, livreDesde).map(i => `${i.inicio}-${i.fim} ${i.agendamento?.id ?? 'livre'}`);
+
+    it('mostra a semana inteira, mas anda de um em um dia', () => {
+      expect(periodoVisivel('2026-12-16', 'dia')).toEqual(periodoVisivel('2026-12-16', 'semana'));
+      expect(navegar('2026-12-31', 'dia', 1)).toBe('2027-01-01');
+    });
+
+    it('intercala os agendamentos com os horários livres', () => {
+      expect(resumo([agendamento('b', '2026-12-16', '14:00', '15:00'), agendamento('a', '2026-12-16', '09:00', '10:00')]))
+        .toEqual(['08:00-09:00 livre', '09:00-10:00 a', '10:00-14:00 livre', '14:00-15:00 b', '15:00-20:00 livre']);
+    });
+
+    it('sobrepostos contam como um período ocupado só, e intervalo curto não aparece', () => {
+      expect(resumo([
+        agendamento('a', '2026-12-16', '08:00', '12:00'),
+        agendamento('b', '2026-12-16', '09:00', '10:00'),
+        agendamento('c', '2026-12-16', '12:10', '20:00')
+      ])).toEqual(['08:00-12:00 a', '09:00-10:00 b', '12:10-20:00 c']);
+    });
+
+    it('cancelado aparece, mas não ocupa o horário', () => {
+      const cancelado: Agendamento = { ...agendamento('a', '2026-12-16', '09:00', '10:00'), status: 'CANCELADO' };
+      expect(resumo([cancelado])).toEqual(['08:00-20:00 livre', '09:00-10:00 a']);
+    });
+
+    it('só oferece o que ainda não passou', () => {
+      expect(resumo([], '18:30')).toEqual(['18:30-20:00 livre']);
+      expect(resumo([], '20:00')).toEqual([]);
+    });
+
+    it('arredonda a hora atual para cima, de 5 em 5 minutos', () => {
+      expect(proximoHorario(new Date(2026, 11, 16, 10, 21))).toBe('10:25');
+      expect(proximoHorario(new Date(2026, 11, 16, 10, 56))).toBe('11:00');
+    });
   });
 });

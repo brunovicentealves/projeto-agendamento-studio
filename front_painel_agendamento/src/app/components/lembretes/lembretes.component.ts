@@ -27,7 +27,7 @@ interface ItemDaLista {
       <div class="card border-0 shadow-sm p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
           <div>
-            <h2 class="mb-0">Lembretes de amanhã</h2>
+            <h1 class="h2 mb-0 titulo-da-tela">Lembretes de amanhã</h1>
             <span class="text-muted" id="resumo-lembretes">{{ resumo() }}</span>
           </div>
           <button type="button" id="botao-atualizar" class="btn btn-outline-primary" [disabled]="carregando()" (click)="recarregar()">

@@ -7,8 +7,8 @@ import { AuthService } from '../services/auth.service';
 import { AuthResponse } from '../models/auth.model';
 
 describe('AuthInterceptor', () => {
-  const API = 'http://localhost:8082/api/agendamentos/meus';
-  const REFRESH = 'http://localhost:8080/api/auth/refresh';
+  const API = '/api/agendamentos/meus';
+  const REFRESH = '/api/auth/refresh';
 
   let http: HttpClient;
   let backend: HttpTestingController;
@@ -113,7 +113,7 @@ describe('AuthInterceptor', () => {
 
   it('o login não leva token nem tenta renovar no 401', () => {
     localStorage.setItem('token', 'access-antigo');
-    const login = 'http://localhost:8080/api/auth/login';
+    const login = '/api/auth/login';
     let status = 0;
 
     http.post(login, {}).subscribe({ error: e => status = e.status });
