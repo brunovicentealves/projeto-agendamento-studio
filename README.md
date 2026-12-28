@@ -10,8 +10,8 @@ O projeto é dividido em três aplicações, que sobem juntas com Docker Compose
 | `backend_autenticacao` | Java 21 + Spring Boot 3 + JWT + PostgreSQL | 8080 | Login, cadastro de usuários e geração de token |
 | `backend_cadastro` | Java 21 + Spring Boot 3 + MongoDB | 8081 | Clientes e procedimentos estéticos; só responde com token JWT válido |
 | `backend_agendamento` | Java 21 + Spring Boot 3 + MongoDB | 8082 | Agendamentos: cliente + procedimentos em data e horário; só responde com token JWT válido |
-| `mongodb` | MongoDB | 27017 | Banco do cadastro (clientes e procedimentos) e dos agendamentos |
-| `postgres-auth` | PostgreSQL 16 | 5432 | Banco dos usuários de login |
+| `mongodb` | MongoDB | 27017 (só neste PC) | Banco do cadastro (clientes e procedimentos) e dos agendamentos |
+| `postgres-auth` | PostgreSQL 16 | 5432 (só neste PC) | Banco dos usuários de login |
 
 ---
 

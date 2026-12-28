@@ -2,7 +2,8 @@ services:
   postgres-auth:
     image: postgres:16-alpine
     ports:
-      - "5432:5432"
+      # 127.0.0.1: só este computador acessa o banco; o resto da rede não
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_DB=auth_db
       # Usuário e senha vêm do arquivo .env (fora do git)
@@ -76,7 +77,8 @@ services:
   mongodb:
     image: mongo:latest
     ports:
-      - "27017:27017"
+      # 127.0.0.1: só este computador acessa o banco; o resto da rede não
+      - "127.0.0.1:27017:27017"
     environment:
       # Usuário e senha vêm do arquivo .env (fora do git). Só valem na criação do volume:
       # para trocar depois, troque também dentro do banco.
