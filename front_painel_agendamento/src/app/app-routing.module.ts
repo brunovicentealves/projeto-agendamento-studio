@@ -2,6 +2,8 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
+import { RecuperarSenhaComponent } from './components/recuperar-senha/recuperar-senha.component';
+import { RedefinirSenhaComponent } from './components/redefinir-senha/redefinir-senha.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-pessoa.component';
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
@@ -21,6 +23,8 @@ const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent, title: 'Entrar' },
   { path: 'register', component: RegisterComponent, title: 'Criar conta' },
+  { path: 'recuperar-senha', component: RecuperarSenhaComponent, title: 'Recuperar senha' },
+  { path: 'redefinir-senha', component: RedefinirSenhaComponent, title: 'Nova senha' },
   {
     path: '',
     component: PainelLayoutComponent,

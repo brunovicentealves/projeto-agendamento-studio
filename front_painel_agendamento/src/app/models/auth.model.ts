@@ -9,6 +9,10 @@ export interface AuthResponse {
   role: string;
 }
 
+export interface MensagemResponse {
+  mensagem: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;

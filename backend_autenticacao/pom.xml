@@ -45,6 +45,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- E-mail (SMTP): link de recuperação de senha -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <!-- PostgreSQL: banco dos usuários (dados ficam salvos entre reinícios) -->
         <dependency>
             <groupId>org.postgresql</groupId>

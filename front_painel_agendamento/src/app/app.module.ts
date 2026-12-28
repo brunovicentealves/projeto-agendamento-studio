@@ -7,6 +7,8 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
+import { RecuperarSenhaComponent } from './components/recuperar-senha/recuperar-senha.component';
+import { RedefinirSenhaComponent } from './components/redefinir-senha/redefinir-senha.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { CadastroPessoaComponent } from './components/cadastro-pessoa/cadastro-pessoa.component';
 import { ClientesListaComponent } from './components/clientes-lista/clientes-lista.component';
@@ -29,6 +31,8 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     AppComponent,
     LoginComponent,
     RegisterComponent,
+    RecuperarSenhaComponent,
+    RedefinirSenhaComponent,
     DashboardComponent,
     CadastroPessoaComponent,
     NavbarComponent,

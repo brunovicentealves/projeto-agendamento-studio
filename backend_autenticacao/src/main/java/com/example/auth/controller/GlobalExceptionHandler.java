@@ -1,6 +1,8 @@
 package com.example.auth.controller;
 
+import com.example.auth.exception.EmailIndisponivelException;
 import com.example.auth.exception.ErroResponse;
+import com.example.auth.exception.LinkRecuperacaoInvalidoException;
 import com.example.auth.exception.TokenInvalidoException;
 import com.example.auth.exception.UsuarioJaCadastradoException;
 import io.jsonwebtoken.JwtException;
@@ -53,6 +55,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({TokenInvalidoException.class, JwtException.class})
     public ResponseEntity<ErroResponse> handleTokenInvalido(RuntimeException ex) {
         return resposta(HttpStatus.UNAUTHORIZED, "Token inválido ou expirado");
+    }
+
+    @ExceptionHandler(LinkRecuperacaoInvalidoException.class)
+    public ResponseEntity<ErroResponse> handleLinkRecuperacaoInvalido(LinkRecuperacaoInvalidoException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(EmailIndisponivelException.class)
+    public ResponseEntity<ErroResponse> handleEmailIndisponivel(EmailIndisponivelException ex) {
+        log.warn("Recuperação de senha pedida, mas o e-mail não está configurado (variáveis MAIL_*)");
+        return resposta(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     /** Autenticado, mas sem o perfil exigido (ex.: ROLE_USER em endpoint de ADMIN). */

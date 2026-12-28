@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, finalize, map, shareReplay, tap } from 'rxjs';
-import { AuthResponse, LoginRequest } from '../models/auth.model';
+import { AuthResponse, LoginRequest, MensagemResponse } from '../models/auth.model';
 
 /**
  * Sessão do usuário.
@@ -35,6 +35,18 @@ export class AuthService {
 
   register(userData: unknown): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, userData, this.comCookie);
+  }
+
+  /** Pede o e-mail com o link de recuperação. A resposta é igual para e-mail cadastrado ou não. */
+  pedirRecuperacaoSenha(email: string): Observable<MensagemResponse> {
+    return this.http.post<MensagemResponse>(`${this.apiUrl}/senha/recuperar`, { email });
+  }
+
+  /** Troca a senha com o token do link. A API encerra as sessões abertas, então limpa a deste navegador também. */
+  redefinirSenha(token: string, novaSenha: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/senha/redefinir`, { token, novaSenha }).pipe(
+      tap(() => this.encerrarSessaoLocal())
+    );
   }
 
   /**

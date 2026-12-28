@@ -36,6 +36,15 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env (rode o subir-docker.ps1, que cria o arquivo)}
       # Vem do arquivo .env desta pasta (fora do git)
       - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (pode copiar o .env da raiz do projeto)}
+      # E-mail da recuperação de senha (.env). Sem MAIL_USERNAME, só a recuperação fica desligada.
+      - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      # Remetente: só precisa mudar se for diferente do usuário da conta
+      - MAIL_FROM=${MAIL_FROM:-${MAIL_USERNAME:-}}
+      # Endereço do painel que vai no link do e-mail
+      - FRONT_URL=${FRONT_URL:-http://localhost:4200}
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
     restart: unless-stopped
     networks:
