@@ -20,6 +20,7 @@ import { MoedaPipe, DuracaoPipe } from './shared/formatadores.pipes';
 import { PaginacaoComponent } from './shared/paginacao/paginacao.component';
 import { GraficoBarrasDiarioComponent } from './components/shared/grafico-barras-diario/grafico-barras-diario.component';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
+import { PainelLayoutComponent } from './components/shared/painel-layout/painel-layout.component';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 
 @NgModule({
@@ -30,6 +31,7 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     DashboardComponent,
     CadastroPessoaComponent,
     NavbarComponent,
+    PainelLayoutComponent,
     GraficoBarrasDiarioComponent,
     ClientesListaComponent,
     MascaraDirective,

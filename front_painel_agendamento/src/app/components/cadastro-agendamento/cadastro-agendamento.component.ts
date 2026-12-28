@@ -23,8 +23,6 @@ import {
   standalone: false,
   selector: 'app-cadastro-agendamento',
   template: `
-    <app-navbar></app-navbar>
-
     <div class="container mt-4 mb-5">
       <div class="card border-0 shadow-sm p-4">
         <h2 class="mb-4">Novo Agendamento</h2>

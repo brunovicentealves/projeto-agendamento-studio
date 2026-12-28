@@ -1,0 +1,70 @@
+:host { display: contents; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.item:focus-visible { outline: 3px solid #c4b5fd; outline-offset: -3px; }
+
+/* Celular e tablet: menu sanduíche, com botões largos fáceis de tocar */
+@media (max-width: 991.98px) {
+  .menu { display: none; padding: 0 1.5rem 1rem; background: #8b5cf6; color: #fff; }
+  .menu.aberto { display: flex; flex-direction: column; gap: .5rem; }
+  .usuario { order: 1; margin-top: .5rem; }
+  .sair { order: 2; }
+  .item {
+    justify-content: center;
+    padding: .375rem .75rem;
+    color: #fff;
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 10px;
+  }
+  .item:hover, .item.active, .sair { background: #fff; color: #7c3aed; }
+}
+
+/* Computador: barra fixa no topo e menu na vertical */
+@media (min-width: 992px) {
+  .barra { position: fixed; inset: 0 0 auto; z-index: 1030; height: var(--painel-barra-altura); }
+  .menu {
+    position: sticky;
+    top: var(--painel-barra-altura);
+    flex: none;
+    width: 234px;
+    height: calc(100vh - var(--painel-barra-altura));
+    overflow: hidden auto;
+    background: #fff;
+    border-right: 1px solid #e5e7eb;
+  }
+  .usuario { padding: .75rem; text-align: center; border-bottom: 1px solid #e5e7eb; margin-bottom: .5rem; }
+  .avatar {
+    width: 32px;
+    margin: 0 auto .25rem;
+    line-height: 32px;
+    border-radius: 50%;
+    background: #6d28d9;
+    color: #fff;
+  }
+  .secao { margin-top: .5rem; padding: .5rem .75rem 0; border-top: 1px solid #e5e7eb; font-size: .75rem; color: #6b7280; }
+  .item {
+    width: 100%;
+    gap: 1rem;
+    padding: .625rem 1rem;
+    color: #6d28d9;
+    background: none;
+    border: 0;
+    border-radius: 0 999px 999px 0;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .item .bi { font-size: 1.25rem; line-height: 1; }
+  .item:hover { background: #f5f3ff; }
+  .item.active { background: linear-gradient(90deg, #7c3aed, #6d28d9); color: #fff; }
+  .recolhido { width: 56px; }
+  .recolhido .rotulo { display: none; }
+  .recolhido .usuario { padding: .75rem 0; }
+}

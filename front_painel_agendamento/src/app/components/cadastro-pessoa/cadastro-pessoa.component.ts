@@ -8,8 +8,6 @@ import { finalize } from 'rxjs';
   standalone: false,
   selector: 'app-cadastro-pessoa',
   template: `
-    <app-navbar></app-navbar>
-
     <div class="container mt-4 mb-5">
           <div class="card border-0 shadow-sm p-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">

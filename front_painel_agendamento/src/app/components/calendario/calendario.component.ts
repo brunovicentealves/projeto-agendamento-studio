@@ -25,8 +25,6 @@ const ITENS_POR_DIA_NO_MES = 3;
   standalone: false,
   selector: 'app-calendario',
   template: `
-    <app-navbar></app-navbar>
-
     <div class="container-fluid container-xl mt-4 mb-5 agenda">
       <div class="card border-0 shadow-sm p-3 p-md-4">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">

@@ -9,8 +9,6 @@ import { Procedimento } from '../../models/procedimento.model';
   standalone: false,
   selector: 'app-procedimentos-lista',
   template: `
-    <app-navbar></app-navbar>
-
     <div class="container mt-4 mb-5">
       <div class="card border-0 shadow-sm p-4">
         <!-- Cabeçalho: título à esquerda, ações à direita (mesmo padrão de Clientes) -->
