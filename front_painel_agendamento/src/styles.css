@@ -1,6 +1,7 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 
 :root {
+  --painel-barra-altura: 60px;
   --bs-primary: #8b5cf6 !important;
   --bs-primary-rgb: 139, 92, 246 !important;
   --bs-success: #8b5cf6 !important;

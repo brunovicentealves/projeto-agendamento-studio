@@ -16,8 +16,6 @@ import { nomeDoMes, opcoesDeMes, plural } from './dashboard.util';
   standalone: false,
   selector: 'app-dashboard',
   template: `
-    <app-navbar></app-navbar>
-
     <div class="container mt-4 mb-5">
       <div class="card border-0 shadow-sm p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">

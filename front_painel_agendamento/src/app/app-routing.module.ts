@@ -10,20 +10,28 @@ import { CadastroProcedimentoComponent } from './components/cadastro-procediment
 import { CadastroAgendamentoComponent } from './components/cadastro-agendamento/cadastro-agendamento.component';
 import { CalendarioComponent } from './components/calendario/calendario.component';
 import { LembretesComponent } from './components/lembretes/lembretes.component';
+import { PainelLayoutComponent } from './components/shared/painel-layout/painel-layout.component';
 import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
-  { path: 'clientes', component: ClientesListaComponent, canActivate: [authGuard] },
-  { path: 'cadastro-pessoa', component: CadastroPessoaComponent, canActivate: [authGuard] },
-  { path: 'procedimentos', component: ProcedimentosListaComponent, canActivate: [authGuard] },
-  { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent, canActivate: [authGuard] },
-  { path: 'agendamentos/novo', component: CadastroAgendamentoComponent, canActivate: [authGuard] },
-  { path: 'agendamentos/calendario', component: CalendarioComponent, canActivate: [authGuard] },
-  { path: 'agendamentos/lembretes', component: LembretesComponent, canActivate: [authGuard] },
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  {
+    path: '',
+    component: PainelLayoutComponent,
+    canActivateChild: [authGuard],
+    children: [
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'clientes', component: ClientesListaComponent },
+      { path: 'cadastro-pessoa', component: CadastroPessoaComponent },
+      { path: 'procedimentos', component: ProcedimentosListaComponent },
+      { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent },
+      { path: 'agendamentos/novo', component: CadastroAgendamentoComponent },
+      { path: 'agendamentos/calendario', component: CalendarioComponent },
+      { path: 'agendamentos/lembretes', component: LembretesComponent }
+    ]
+  },
   { path: '**', redirectTo: 'login' }
 ];
 
