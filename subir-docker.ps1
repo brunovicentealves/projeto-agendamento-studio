@@ -228,6 +228,10 @@ try {
     Write-Host 'Auth:        http://localhost:8080'
     Write-Host 'Cadastro:    http://localhost:8081'
     Write-Host 'Agendamento: http://localhost:8082'
+    if (-not (Read-ArquivoEnv (Join-Path $PSScriptRoot '.env'))['MAIL_USERNAME']) {
+        Write-Host ''
+        Write-Host 'Recuperação de senha desligada: faltam MAIL_USERNAME e MAIL_PASSWORD no .env (veja o README).' -ForegroundColor Yellow
+    }
 }
 catch {
     Write-Host ''

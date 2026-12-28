@@ -44,12 +44,13 @@ export class AuthInterceptor implements HttpInterceptor {
     return token ? req.clone({ headers: req.headers.set('Authorization', `Bearer ${token}`) }) : req;
   }
 
-  /** Login, cadastro, renovação e logout não levam o access token nem tentam renovar. */
+  /** Login, cadastro, renovação, logout e recuperação de senha não levam o access token nem tentam renovar. */
   private isAuthEndpoint(url: string): boolean {
     return AuthInterceptor.ENDPOINTS_DE_SESSAO.some(caminho => url.includes(caminho));
   }
 
   private static readonly ENDPOINTS_DE_SESSAO = [
-    '/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'
+    '/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout',
+    '/api/auth/senha/'
   ];
 }

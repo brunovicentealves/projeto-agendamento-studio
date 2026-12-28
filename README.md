@@ -133,6 +133,21 @@ A chave do JWT e o usuário e a senha dos bancos **não ficam no repositório**.
 - O PostgreSQL e o MongoDB só usam a senha do `.env` **quando o volume é criado**. Por isso, a cada subida o script deixa a senha dentro dos bancos igual à do `.env` (vale para bancos antigos com `auth123`/`admin123`), e os dados ficam. A troca automática do MongoDB só funciona a partir da senha antiga `admin123`; se mudar a senha do Mongo à mão no `.env` depois, troque também dentro do banco.
 - Para rodar um backend fora do Docker (IntelliJ), coloque nas variáveis de ambiente da configuração de execução: `JWT_SECRET`, e `SPRING_DATASOURCE_USERNAME`/`SPRING_DATASOURCE_PASSWORD` (auth) ou `SPRING_DATA_MONGODB_URI` (cadastro e agendamento), com os valores do `.env`.
 
+### Recuperação de senha por e-mail
+
+Em **Esqueci minha senha**, a pessoa digita o e-mail do cadastro e recebe o nome de usuário e um link para criar a nova senha. O link vale **30 minutos**, só funciona **uma vez**, e trocar a senha encerra as sessões abertas. A tela mostra a mesma mensagem para e-mail cadastrado ou não, para ninguém descobrir quem tem conta. Cada usuário recebe no máximo um e-mail por minuto.
+
+Para ligar o envio, coloque a conta de e-mail no `.env` e rode o `subir-docker.bat` de novo:
+
+| Variável | Para que serve | Padrão |
+|---|---|---|
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | Conta que envia. No Gmail, use uma [senha de app](https://myaccount.google.com/apppasswords) (sem os espaços), não a senha normal | vazio (recuperação desligada) |
+| `MAIL_HOST` / `MAIL_PORT` | Servidor SMTP, se não for o Gmail | `smtp.gmail.com` / `587` |
+| `MAIL_FROM` | Remetente, se for diferente do usuário da conta | `MAIL_USERNAME` |
+| `FRONT_URL` | Endereço do painel que vai no link. Para o link abrir no celular, use `http://<IP do computador>:4200` | `http://localhost:4200` |
+
+Sem a conta configurada, o sistema funciona normalmente e só a recuperação avisa que está desligada.
+
 Trocar a `JWT_SECRET` encerra todas as sessões abertas: todo mundo precisa entrar de novo.
 
 Para testar pelo Swagger do cadastro, faça login no Swagger da autenticação, copie o `accessToken` e cole no botão **Authorize**.

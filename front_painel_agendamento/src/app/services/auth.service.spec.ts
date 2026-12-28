@@ -73,4 +73,15 @@ describe('AuthService', () => {
     req.flush(null, { status: 500, statusText: 'Erro' });
     expect(localStorage.getItem('user')).toBeNull();
   });
+
+  it('redefinirSenha manda o token do link e limpa a sessão antiga do navegador', () => {
+    localStorage.setItem('token', 'access-1');
+
+    service.redefinirSenha('token-do-link', 'nova12345').subscribe();
+
+    const req = http.expectOne(`${API}/senha/redefinir`);
+    expect(req.request.body).toEqual({ token: 'token-do-link', novaSenha: 'nova12345' });
+    req.flush(null);
+    expect(service.isLoggedIn()).toBeFalse();
+  });
 });

@@ -33,6 +33,9 @@ import { Router } from '@angular/router';
                   <span class="input-group-text bg-light border-0"><i class="bi bi-lock"></i></span>
                   <input type="password" id="password" autocomplete="current-password" formControlName="password" class="form-control bg-light border-0 py-2 shadow-none" placeholder="******">
                 </div>
+                <div class="text-end">
+                  <a routerLink="/recuperar-senha" class="link-auth pe-0 pb-0 text-decoration-underline text-primary fw-semibold small">Esqueci minha senha</a>
+                </div>
               </div>
 
               <button type="submit" class="btn btn-primary w-100 py-3 fw-bold mt-2 shadow-sm" [disabled]="loginForm.invalid">

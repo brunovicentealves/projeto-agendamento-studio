@@ -38,6 +38,15 @@ services:
       # Mesma chave nos três backends: o auth assina o token e os outros validam.
       # Vem do arquivo .env (fora do git); o subir-docker.ps1 cria um com chave aleatória.
       - JWT_SECRET=${JWT_SECRET:?Crie o arquivo .env com JWT_SECRET (rode o subir-docker.ps1, que cria o arquivo)}
+      # E-mail da recuperação de senha (.env). Sem MAIL_USERNAME, só a recuperação fica desligada.
+      - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      # Remetente: só precisa mudar se for diferente do usuário da conta
+      - MAIL_FROM=${MAIL_FROM:-${MAIL_USERNAME:-}}
+      # Endereço do painel que vai no link do e-mail
+      - FRONT_URL=${FRONT_URL:-http://localhost:4200}
     networks:
       - app-network
 

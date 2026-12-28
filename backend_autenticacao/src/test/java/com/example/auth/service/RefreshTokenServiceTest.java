@@ -5,6 +5,7 @@ import com.example.auth.entity.Role;
 import com.example.auth.entity.User;
 import com.example.auth.exception.TokenInvalidoException;
 import com.example.auth.repository.RefreshTokenRepository;
+import com.example.auth.security.TokenOpaco;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,7 +51,7 @@ class RefreshTokenServiceTest {
         ArgumentCaptor<RefreshToken> salvo = ArgumentCaptor.forClass(RefreshToken.class);
         verify(repository).save(salvo.capture());
         assertThat(valor).hasSizeGreaterThanOrEqualTo(43);   // 32 bytes em base64url
-        assertThat(salvo.getValue().getTokenHash()).isEqualTo(RefreshTokenService.hash(valor)).isNotEqualTo(valor);
+        assertThat(salvo.getValue().getTokenHash()).isEqualTo(TokenOpaco.hash(valor)).isNotEqualTo(valor);
         assertThat(salvo.getValue().getUser()).isEqualTo(maria);
         assertThat(salvo.getValue().getExpiresAt()).isEqualTo(AGORA.plus(UM_DIA));
     }
@@ -121,8 +122,8 @@ class RefreshTokenServiceTest {
     }
 
     private RefreshToken tokenNoBanco(String valor, Instant emitidoEm) {
-        RefreshToken token = RefreshToken.emitir(RefreshTokenService.hash(valor), maria, emitidoEm, UM_DIA);
-        when(repository.buscarPorHash(RefreshTokenService.hash(valor))).thenReturn(Optional.of(token));
+        RefreshToken token = RefreshToken.emitir(TokenOpaco.hash(valor), maria, emitidoEm, UM_DIA);
+        when(repository.buscarPorHash(TokenOpaco.hash(valor))).thenReturn(Optional.of(token));
         return token;
     }
 }
