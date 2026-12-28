@@ -8,7 +8,7 @@ import { Agendamento, AgendamentoRequest } from '../models/agendamento.model';
   providedIn: 'root'
 })
 export class AgendamentoService {
-  private readonly apiUrl = 'http://localhost:8082/api/agendamentos';
+  private readonly apiUrl = '/api/agendamentos';
 
   constructor(private http: HttpClient) {}
 

@@ -8,7 +8,7 @@ import { EstatisticaMensal, FaturamentoMensal } from '../models/estatistica.mode
   providedIn: 'root'
 })
 export class EstatisticaService {
-  private readonly apiUrl = 'http://localhost:8082/api/agendamentos/estatisticas';
+  private readonly apiUrl = '/api/agendamentos/estatisticas';
 
   constructor(private http: HttpClient) {}
 

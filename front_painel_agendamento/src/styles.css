@@ -2,10 +2,14 @@
 
 :root {
   --painel-barra-altura: 60px;
-  --bs-primary: #8b5cf6 !important;
-  --bs-primary-rgb: 139, 92, 246 !important;
-  --bs-success: #8b5cf6 !important;
-  --bs-success-rgb: 139, 92, 246 !important;
+  --painel-abas-altura: calc(64px + env(safe-area-inset-bottom));
+  /* roxo da marca: contraste 7:1 com branco */
+  --marca: #6d28d9;
+  --marca-escura: #5b21b6;
+  --bs-primary: var(--marca) !important;
+  --bs-primary-rgb: 109, 40, 217 !important;
+  --bs-success: var(--marca) !important;
+  --bs-success-rgb: 109, 40, 217 !important;
 }
 
 body {
@@ -13,16 +17,16 @@ body {
 }
 
 .bg-primary {
-  background-color: #8b5cf6 !important;
+  background-color: var(--marca) !important;
 }
 
 .text-primary {
-  color: #8b5cf6 !important;
+  color: var(--marca) !important;
 }
 
 .custom-btn-success {
-  background-color: #8b5cf6 !important;
-  border-color: #8b5cf6 !important;
+  background-color: var(--marca) !important;
+  border-color: var(--marca) !important;
 }
 
 .card {
@@ -30,26 +34,28 @@ body {
 }
 /* Botões no roxo da marca (o Bootstrap compila os botões com o azul padrão) */
 .btn-primary {
-  --bs-btn-bg: #8b5cf6;
-  --bs-btn-border-color: #8b5cf6;
-  --bs-btn-hover-bg: #7c3aed;
-  --bs-btn-hover-border-color: #7c3aed;
-  --bs-btn-active-bg: #6d28d9;
-  --bs-btn-active-border-color: #6d28d9;
+  --bs-btn-bg: var(--marca);
+  --bs-btn-border-color: var(--marca);
+  --bs-btn-hover-bg: var(--marca-escura);
+  --bs-btn-hover-border-color: var(--marca-escura);
+  --bs-btn-active-bg: #4c1d95;
+  --bs-btn-active-border-color: #4c1d95;
   --bs-btn-disabled-bg: #c4b5fd;
   --bs-btn-disabled-border-color: #c4b5fd;
-  --bs-btn-focus-shadow-rgb: 139, 92, 246;
+  --bs-btn-focus-shadow-rgb: 109, 40, 217;
 }
 
 .btn-outline-primary {
-  --bs-btn-color: #7c3aed;
-  --bs-btn-border-color: #8b5cf6;
-  --bs-btn-hover-bg: #8b5cf6;
-  --bs-btn-hover-border-color: #8b5cf6;
-  --bs-btn-active-bg: #7c3aed;
-  --bs-btn-active-border-color: #7c3aed;
-  --bs-btn-focus-shadow-rgb: 139, 92, 246;
+  --bs-btn-color: var(--marca-escura);
+  --bs-btn-border-color: var(--marca);
+  --bs-btn-hover-bg: var(--marca);
+  --bs-btn-hover-border-color: var(--marca);
+  --bs-btn-active-bg: var(--marca-escura);
+  --bs-btn-active-border-color: var(--marca-escura);
+  --bs-btn-focus-shadow-rgb: 109, 40, 217;
 }
+
+.form-check-input:checked { background-color: var(--marca); border-color: var(--marca); }
 
 /* ===== Minha agenda (calendário) ===== */
 .agenda { --agenda-hora: 48px; }
@@ -73,7 +79,7 @@ body {
 }
 
 .agenda-cabecalho.agenda-hoje strong {
-  background: #8b5cf6;
+  background: var(--marca);
   color: #fff;
   border-radius: 999px;
   padding: 0 8px;
@@ -108,7 +114,7 @@ body {
   color: #4c1d95;
   background: #ede9fe;
   border: 1px solid #c4b5fd;
-  border-left: 4px solid #8b5cf6;
+  border-left: 4px solid var(--marca);
   border-radius: 6px;
 }
 
@@ -184,6 +190,8 @@ body {
 }
 
 .grafico-area {
+  /* arrastar para o lado mostra os dias; para cima e para baixo, rola a página */
+  touch-action: pan-y;
   position: relative;
   display: flex;
   align-items: stretch;
@@ -212,8 +220,7 @@ body {
   outline: none;
 }
 
-.grafico-coluna:hover,
-.grafico-coluna:focus-visible { background: #f3f4f6; }
+.grafico-coluna:hover { background: #f3f4f6; }
 
 .grafico-barra {
   position: relative;
@@ -249,3 +256,133 @@ body {
 }
 
 .grafico-dias span { flex: 1 1 0; text-align: center; }
+
+/* ===== Agenda: controles e visão de dia ===== */
+.agenda-controles { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.agenda-faixa {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid #e6e1f0;
+}
+
+.agenda-faixa-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: .375rem 0;
+  color: #554e6b;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  font-size: .8125rem;
+}
+
+.agenda-faixa-dia strong { font-size: 1.125rem; color: #1f1933; }
+.agenda-faixa-dia[aria-current] strong { color: var(--marca); text-decoration: underline; text-underline-offset: 3px; }
+.agenda-faixa-dia.selecionado,
+.agenda-faixa-dia.selecionado strong { background: var(--marca); color: #fff; }
+.agenda-faixa-total { min-height: 1.25rem; font-size: .75rem; }
+
+.agenda-lista { list-style: none; margin: 0; padding: .5rem 0 0; }
+.agenda-lista li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); padding: .375rem 0; }
+.agenda-lista-hora { padding-top: .625rem; font-size: .875rem; color: #554e6b; }
+
+.agenda-lista-item,
+.agenda-livre {
+  min-height: 48px;
+  padding: .625rem .75rem;
+  border-radius: 8px;
+  font-size: .875rem;
+  text-align: left;
+}
+
+.agenda-lista-item { color: #554e6b; background: #f3eeff; border: 0; border-left: 4px solid var(--marca); }
+.agenda-lista-item strong { font-size: 1.0625rem; color: #1f1933; }
+.agenda-lista-item.agenda-cancelado { opacity: 1; background: #f3f4f6; border-left-color: #6b7280; }
+
+.agenda-livre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--marca);
+  border: 1px dashed #a99fc4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.agenda-numero { padding: 0; color: inherit; background: none; border: 0; font-weight: 600; }
+
+/* ===== Listas que no computador são tabelas ===== */
+.lista-celular { list-style: none; margin: 0; padding: 0; }
+.lista-celular li { display: flex; align-items: center; gap: .25rem; min-height: 68px; padding: .5rem 0; border-bottom: 1px solid #e6e1f0; }
+
+.botao-icone { flex: none; display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.25rem; color: var(--marca); }
+.botao-icone-whatsapp { color: #128045; }
+
+/* ===== Acessibilidade ===== */
+:where(button, a, summary, [tabindex="0"], input, select):focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+.sem-rolagem { overflow: hidden; }
+
+/* ===== Celular e tablet (mesma largura de tela.service.ts) ===== */
+@media (max-width: 991.98px) {
+  body { background: #fff; }
+
+  /* a tela ocupa a largura toda, sem cartão em volta, e termina antes da barra de baixo */
+  app-painel-layout main { display: block; padding-bottom: var(--painel-abas-altura); }
+  app-painel-layout main [class*="container"] { margin: 0 auto !important; padding: 0; }
+  app-painel-layout main .card { padding: 1rem !important; border-radius: 0; box-shadow: none !important; }
+
+  /* o título já está na barra de cima; aqui fica só para o leitor de tela */
+  .titulo-da-tela { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* área de toque de pelo menos 44px */
+  .btn { min-height: 44px; padding-block: .5625rem; font-size: 1rem; }
+  .form-control, .form-select { min-height: 48px; }
+  .form-check-input { width: 1.5rem; height: 1.5rem; }
+  .btn-close { width: 44px; height: 44px; padding: 0; margin: 0 -.75rem 0 auto !important; }
+  .page-link { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  summary { padding: .75rem 0; }
+  .procedimento { min-height: 56px; }
+
+  .agenda-controles { justify-content: space-between; }
+  .agenda-controles { gap: .25rem; }
+  .agenda-controles .btn { min-width: 44px; padding-inline: .5rem; }
+
+  /* mês: os sete dias cabem na tela, só com o total; tocar no dia abre a lista dele */
+  .agenda-mes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .agenda-celula { position: relative; min-height: 64px; padding: 4px; text-align: center; }
+  .agenda-celula > div { flex-direction: column; gap: 4px; }
+  .agenda-celula.agenda-fora { opacity: 1; color: #6b7280; }
+  .agenda-item, .agenda-mais { display: none; }
+  .agenda-numero::after { content: ''; position: absolute; inset: 0; }
+
+  .rodape-acao {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 -1rem calc(-1rem - var(--painel-abas-altura));
+    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #ddd6ee;
+  }
+  .rodape-acao .alert { padding: .5rem .75rem; margin-bottom: .75rem; }
+
+  /* janela de detalhe sobe de baixo, perto do dedo */
+  .modal-folha { align-items: flex-end; min-height: 100%; max-width: none; margin: 0; animation: subir .2s ease-out; }
+  .modal-folha .modal-content { max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .modal-folha .modal-footer { flex-direction: column-reverse; align-items: stretch; }
+  .modal-folha .modal-footer .btn { margin: .25rem 0 !important; }
+}
+
+@media (min-width: 992px) {
+  .rodape-acao { margin-top: 1rem; }
+}
+
+@keyframes subir { from { transform: translateY(40%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-folha { animation: none; }
+}

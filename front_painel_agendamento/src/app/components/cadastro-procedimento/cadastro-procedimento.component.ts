@@ -25,21 +25,22 @@ export function casasDecimais(maximo: number): ValidatorFn {
     <div class="container mt-4 mb-5">
       <div class="card border-0 shadow-sm p-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-          <h2 class="mb-0">Cadastro de Procedimento</h2>
-          <a class="btn btn-outline-primary btn-sm" routerLink="/procedimentos">
+          <h1 class="h2 mb-0 titulo-da-tela">Cadastro de Procedimento</h1>
+          <a class="btn btn-outline-primary btn-sm d-none d-lg-inline-block" routerLink="/procedimentos">
             <i class="bi bi-arrow-left me-1"></i> Voltar aos Procedimentos
           </a>
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-          <h5 class="text-primary mb-3">Dados do Procedimento</h5>
+          <h2 class="h5 text-primary mb-3">Dados do Procedimento</h2>
 
           <div class="row">
             <div class="col-12 mb-3">
               <label class="form-label" for="nome">Nome do Procedimento</label>
               <input id="nome" formControlName="nome" class="form-control" maxlength="100"
-                     placeholder="Ex: Limpeza de pele" [class.is-invalid]="invalido('nome')">
-              <div class="invalid-feedback">Informe o nome do procedimento (até 100 caracteres).</div>
+                     placeholder="Ex: Limpeza de pele" [class.is-invalid]="invalido('nome')"
+                         [attr.aria-invalid]="invalido('nome')" aria-describedby="erro-nome">
+              <div class="invalid-feedback" id="erro-nome">Informe o nome do procedimento (até 100 caracteres).</div>
             </div>
           </div>
 
@@ -49,8 +50,9 @@ export function casasDecimais(maximo: number): ValidatorFn {
               <div class="input-group has-validation">
                 <span class="input-group-text">R$</span>
                 <input id="valor" type="number" formControlName="valor" class="form-control" min="0.01" step="0.01"
-                       inputmode="decimal" placeholder="150,00" [class.is-invalid]="invalido('valor')">
-                <div class="invalid-feedback">Informe um valor maior que zero, com até 2 casas decimais.</div>
+                       inputmode="decimal" placeholder="150,00" [class.is-invalid]="invalido('valor')"
+                         [attr.aria-invalid]="invalido('valor')" aria-describedby="erro-valor">
+                <div class="invalid-feedback" id="erro-valor">Informe um valor maior que zero, com até 2 casas decimais.</div>
               </div>
               <small *ngIf="valorFormatado()" class="form-text text-muted">{{ valorFormatado() }}</small>
             </div>
@@ -59,9 +61,10 @@ export function casasDecimais(maximo: number): ValidatorFn {
               <label class="form-label" for="duracao">Tempo do Procedimento</label>
               <div class="input-group has-validation">
                 <input id="duracao" type="number" formControlName="duracaoMinutos" class="form-control" min="5" max="720"
-                       step="5" inputmode="numeric" placeholder="60" [class.is-invalid]="invalido('duracaoMinutos')">
+                       step="5" inputmode="numeric" placeholder="60" [class.is-invalid]="invalido('duracaoMinutos')"
+                         [attr.aria-invalid]="invalido('duracaoMinutos')" aria-describedby="erro-duracaoMinutos">
                 <span class="input-group-text">minutos</span>
-                <div class="invalid-feedback">Informe um tempo entre 5 e 720 minutos (12 horas), em número inteiro.</div>
+                <div class="invalid-feedback" id="erro-duracaoMinutos">Informe um tempo entre 5 e 720 minutos (12 horas), em número inteiro.</div>
               </div>
               <small *ngIf="duracaoFormatada()" class="form-text text-muted">{{ duracaoFormatada() }}</small>
             </div>
@@ -85,8 +88,8 @@ export function casasDecimais(maximo: number): ValidatorFn {
             </button>
           </div>
 
-          <div *ngIf="success()" class="alert alert-success mt-3 text-center">{{ success() }}</div>
-          <div *ngIf="error()" class="alert alert-danger mt-3 text-center">{{ error() }}</div>
+          <div *ngIf="success()" class="alert alert-success mt-3 text-center" role="status">{{ success() }}</div>
+          <div *ngIf="error()" class="alert alert-danger mt-3 text-center" role="alert">{{ error() }}</div>
         </form>
       </div>
     </div>

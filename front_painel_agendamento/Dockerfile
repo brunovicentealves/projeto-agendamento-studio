@@ -9,14 +9,7 @@ RUN npm run build -- --configuration production
 # Production stage
 FROM nginx:alpine
 COPY --from=build /app/dist/painel-admin /usr/share/nginx/html
-# Custom nginx config to handle Angular routing
-RUN echo 'server { \
-    listen 80; \
-    location / { \
-        root /usr/share/nginx/html; \
-        index index.html index.htm; \
-        try_files $uri $uri/ /index.html; \
-    } \
-}' > /etc/nginx/conf.d/default.conf
+# Rotas do Angular e repasse de /api para os backends
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

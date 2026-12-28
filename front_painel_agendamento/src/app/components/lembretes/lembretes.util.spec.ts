@@ -41,6 +41,10 @@ describe('lembretes.util', () => {
     expect(new URL(link).searchParams.get('text')).toBe(texto);
   });
 
+  it('sem mensagem, só abre a conversa', () => {
+    expect(linkDoWhatsApp('(51) 99553-5549')).toBe('https://wa.me/5551995535549');
+  });
+
   it('sem telefone ou com telefone incompleto não há link', () => {
     expect(linkDoWhatsApp(null, 'x')).toBeNull();
     expect(linkDoWhatsApp('99553-5549', 'x')).toBeNull();

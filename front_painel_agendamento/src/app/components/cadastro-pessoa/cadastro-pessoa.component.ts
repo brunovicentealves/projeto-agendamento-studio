@@ -11,87 +11,98 @@ import { finalize } from 'rxjs';
     <div class="container mt-4 mb-5">
           <div class="card border-0 shadow-sm p-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-              <h2 class="mb-0">Cadastro de Clientes</h2>
-              <a class="btn btn-outline-primary btn-sm" routerLink="/dashboard">
+              <h1 class="h2 mb-0 titulo-da-tela">Cadastro de Clientes</h1>
+              <a class="btn btn-outline-primary btn-sm d-none d-lg-inline-block" routerLink="/dashboard">
                 <i class="bi bi-arrow-left me-1"></i> Voltar ao Dashboard
               </a>
             </div>
 
             <form [formGroup]="form" (ngSubmit)="onSubmit()">
-              <h5 class="text-primary mb-3">Dados Pessoais</h5>
+              <h2 class="h5 text-primary mb-3">Dados Pessoais</h2>
               <div class="row">
                 <div class="col-12 col-md-6 mb-3">
-                  <label class="form-label">Nome Completo</label>
-                  <input formControlName="nome" class="form-control" placeholder="Ex: Maria Silva" [class.is-invalid]="invalido('nome')">
-                  <div class="invalid-feedback">Informe o nome completo.</div>
+                  <label class="form-label" for="nome">Nome Completo</label>
+                  <input id="nome" formControlName="nome" class="form-control" placeholder="Ex: Maria Silva" [class.is-invalid]="invalido('nome')"
+                         [attr.aria-invalid]="invalido('nome')" aria-describedby="erro-nome">
+                  <div class="invalid-feedback" id="erro-nome">Informe o nome completo.</div>
                 </div>
                 <div class="col-12 col-md-6 mb-3">
-                  <label class="form-label">E-mail</label>
-                  <input type="email" formControlName="email" class="form-control" placeholder="exemplo@email.com" [class.is-invalid]="invalido('email')">
-                  <div class="invalid-feedback">Informe um e-mail válido.</div>
+                  <label class="form-label" for="email">E-mail</label>
+                  <input type="email" id="email" formControlName="email" class="form-control" placeholder="exemplo@email.com" [class.is-invalid]="invalido('email')"
+                         [attr.aria-invalid]="invalido('email')" aria-describedby="erro-email">
+                  <div class="invalid-feedback" id="erro-email">Informe um e-mail válido.</div>
                 </div>
               </div>
 
               <div class="row">
                 <div class="col-12 col-sm-6 col-md-4 mb-3">
-                  <label class="form-label">CPF</label>
-                  <input formControlName="cpf" class="form-control" placeholder="000.000.000-00" appMascara="cpf" inputmode="numeric" [class.is-invalid]="invalido('cpf')">
-                  <div class="invalid-feedback">CPF incompleto. Formato: 000.000.000-00.</div>
+                  <label class="form-label" for="cpf">CPF</label>
+                  <input id="cpf" formControlName="cpf" class="form-control" placeholder="000.000.000-00" appMascara="cpf" inputmode="numeric" [class.is-invalid]="invalido('cpf')"
+                         [attr.aria-invalid]="invalido('cpf')" aria-describedby="erro-cpf">
+                  <div class="invalid-feedback" id="erro-cpf">CPF incompleto. Formato: 000.000.000-00.</div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-4 mb-3">
-                  <label class="form-label">Telefone</label>
-                  <input formControlName="telefone" class="form-control" placeholder="(00) 00000-0000" appMascara="telefone" inputmode="tel" [class.is-invalid]="invalido('telefone')">
-                  <div class="invalid-feedback">Telefone incompleto. Formato: (00) 00000-0000.</div>
+                  <label class="form-label" for="telefone">Telefone</label>
+                  <input id="telefone" formControlName="telefone" class="form-control" placeholder="(00) 00000-0000" appMascara="telefone" inputmode="tel" [class.is-invalid]="invalido('telefone')"
+                         [attr.aria-invalid]="invalido('telefone')" aria-describedby="erro-telefone">
+                  <div class="invalid-feedback" id="erro-telefone">Telefone incompleto. Formato: (00) 00000-0000.</div>
                 </div>
                 <div class="col-12 col-md-4 mb-3">
-                  <label class="form-label">Data de Nascimento</label>
-                  <input type="date" formControlName="dataNascimento" class="form-control" [class.is-invalid]="invalido('dataNascimento')">
-                  <div class="invalid-feedback">Informe a data de nascimento.</div>
+                  <label class="form-label" for="dataNascimento">Data de Nascimento</label>
+                  <input type="date" id="dataNascimento" formControlName="dataNascimento" class="form-control" [class.is-invalid]="invalido('dataNascimento')"
+                         [attr.aria-invalid]="invalido('dataNascimento')" aria-describedby="erro-dataNascimento">
+                  <div class="invalid-feedback" id="erro-dataNascimento">Informe a data de nascimento.</div>
                 </div>
               </div>
 
-              <h5 class="text-primary mt-3 mb-3">Endereço</h5>
+              <h2 class="h5 text-primary mt-3 mb-3">Endereço</h2>
               <div formGroupName="endereco">
                 <div class="row">
                   <div class="col-12 col-md-8 mb-3">
-                    <label class="form-label">Logradouro</label>
-                    <input formControlName="logradouro" class="form-control" placeholder="Rua, Avenida, etc." [class.is-invalid]="invalido('endereco.logradouro')">
-                    <div class="invalid-feedback">Informe o logradouro.</div>
+                    <label class="form-label" for="logradouro">Logradouro</label>
+                    <input id="logradouro" formControlName="logradouro" class="form-control" placeholder="Rua, Avenida, etc." [class.is-invalid]="invalido('endereco.logradouro')"
+                         [attr.aria-invalid]="invalido('endereco.logradouro')" aria-describedby="erro-logradouro">
+                    <div class="invalid-feedback" id="erro-logradouro">Informe o logradouro.</div>
                   </div>
                   <div class="col-12 col-md-4 mb-3">
-                    <label class="form-label">Número</label>
-                    <input formControlName="numero" class="form-control" placeholder="123" [class.is-invalid]="invalido('endereco.numero')">
-                    <div class="invalid-feedback">Informe o número.</div>
+                    <label class="form-label" for="numero">Número</label>
+                    <input id="numero" formControlName="numero" class="form-control" placeholder="123" [class.is-invalid]="invalido('endereco.numero')"
+                         [attr.aria-invalid]="invalido('endereco.numero')" aria-describedby="erro-numero">
+                    <div class="invalid-feedback" id="erro-numero">Informe o número.</div>
                   </div>
                 </div>
 
                 <div class="row">
                   <div class="col-12 col-md-6 mb-3">
-                    <label class="form-label">Complemento</label>
-                    <input formControlName="complemento" class="form-control" placeholder="Apto, Bloco (Opcional)">
+                    <label class="form-label" for="complemento">Complemento</label>
+                    <input id="complemento" formControlName="complemento" class="form-control" placeholder="Apto, Bloco (Opcional)">
                   </div>
                   <div class="col-12 col-md-6 mb-3">
-                    <label class="form-label">Bairro</label>
-                    <input formControlName="bairro" class="form-control" placeholder="Centro" [class.is-invalid]="invalido('endereco.bairro')">
-                    <div class="invalid-feedback">Informe o bairro.</div>
+                    <label class="form-label" for="bairro">Bairro</label>
+                    <input id="bairro" formControlName="bairro" class="form-control" placeholder="Centro" [class.is-invalid]="invalido('endereco.bairro')"
+                         [attr.aria-invalid]="invalido('endereco.bairro')" aria-describedby="erro-bairro">
+                    <div class="invalid-feedback" id="erro-bairro">Informe o bairro.</div>
                   </div>
                 </div>
 
                 <div class="row">
                   <div class="col-12 col-sm-6 col-md-5 mb-3">
-                    <label class="form-label">Cidade</label>
-                    <input formControlName="cidade" class="form-control" placeholder="São Paulo" [class.is-invalid]="invalido('endereco.cidade')">
-                    <div class="invalid-feedback">Informe a cidade.</div>
+                    <label class="form-label" for="cidade">Cidade</label>
+                    <input id="cidade" formControlName="cidade" class="form-control" placeholder="São Paulo" [class.is-invalid]="invalido('endereco.cidade')"
+                         [attr.aria-invalid]="invalido('endereco.cidade')" aria-describedby="erro-cidade">
+                    <div class="invalid-feedback" id="erro-cidade">Informe a cidade.</div>
                   </div>
                   <div class="col-6 col-sm-2 col-md-3 mb-3">
-                    <label class="form-label">UF</label>
-                    <input formControlName="estado" class="form-control" placeholder="SP" appMascara="uf" [class.is-invalid]="invalido('endereco.estado')">
-                    <div class="invalid-feedback">Use a sigla com 2 letras (ex.: SP).</div>
+                    <label class="form-label" for="estado">UF</label>
+                    <input id="estado" formControlName="estado" class="form-control" placeholder="SP" appMascara="uf" [class.is-invalid]="invalido('endereco.estado')"
+                         [attr.aria-invalid]="invalido('endereco.estado')" aria-describedby="erro-estado">
+                    <div class="invalid-feedback" id="erro-estado">Use a sigla com 2 letras (ex.: SP).</div>
                   </div>
                   <div class="col-6 col-sm-4 col-md-4 mb-3">
-                    <label class="form-label">CEP</label>
-                    <input formControlName="cep" class="form-control" placeholder="00000-000" appMascara="cep" inputmode="numeric" [class.is-invalid]="invalido('endereco.cep')">
-                    <div class="invalid-feedback">CEP incompleto. Formato: 00000-000.</div>
+                    <label class="form-label" for="cep">CEP</label>
+                    <input id="cep" formControlName="cep" class="form-control" placeholder="00000-000" appMascara="cep" inputmode="numeric" [class.is-invalid]="invalido('endereco.cep')"
+                         [attr.aria-invalid]="invalido('endereco.cep')" aria-describedby="erro-cep">
+                    <div class="invalid-feedback" id="erro-cep">CEP incompleto. Formato: 00000-000.</div>
                   </div>
                 </div>
               </div>
@@ -104,8 +115,8 @@ import { finalize } from 'rxjs';
                 </button>
               </div>
 
-              <div *ngIf="success()" class="alert alert-success mt-3 text-center">{{ success() }}</div>
-              <div *ngIf="error()" class="alert alert-danger mt-3 text-center">{{ error() }}</div>
+              <div *ngIf="success()" class="alert alert-success mt-3 text-center" role="status">{{ success() }}</div>
+              <div *ngIf="error()" class="alert alert-danger mt-3 text-center" role="alert">{{ error() }}</div>
             </form>
           </div>
     </div>

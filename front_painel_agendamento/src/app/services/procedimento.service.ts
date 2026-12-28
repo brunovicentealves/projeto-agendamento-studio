@@ -7,7 +7,7 @@ import { Procedimento, ProcedimentoRequest } from '../models/procedimento.model'
   providedIn: 'root'
 })
 export class ProcedimentoService {
-  private readonly apiUrl = 'http://localhost:8081/api/procedimentos';
+  private readonly apiUrl = '/api/procedimentos';
 
   constructor(private http: HttpClient) {}
 

@@ -13,12 +13,12 @@ import { Procedimento } from '../../models/procedimento.model';
       <div class="card border-0 shadow-sm p-4">
         <!-- Cabeçalho: título à esquerda, ações à direita (mesmo padrão de Clientes) -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-          <h2 class="mb-0">Procedimentos</h2>
+          <h1 class="h2 mb-0 titulo-da-tela">Procedimentos</h1>
           <div class="d-flex gap-2">
-            <a class="btn btn-outline-primary btn-sm" routerLink="/dashboard">
+            <a class="btn btn-outline-primary btn-sm d-none d-lg-inline-block" routerLink="/dashboard">
               <i class="bi bi-arrow-left me-1"></i> Voltar ao Dashboard
             </a>
-            <a class="btn btn-primary btn-sm" routerLink="/cadastro-procedimento">
+            <a class="btn btn-primary btn-sm flex-grow-1 flex-lg-grow-0" routerLink="/cadastro-procedimento">
               <i class="bi bi-plus-circle me-1"></i> Novo Procedimento
             </a>
           </div>
@@ -33,7 +33,7 @@ import { Procedimento } from '../../models/procedimento.model';
                      placeholder="Buscar procedimento pelo nome" aria-label="Buscar procedimento">
             </div>
           </div>
-          <div class="col-12 col-md-4 col-lg-3">
+          <div class="col-md-4 col-lg-3 d-none d-md-block">
             <div class="input-group">
               <span class="input-group-text bg-light border-0 small">Por página</span>
               <select class="form-select bg-light border-0 shadow-none"
@@ -47,8 +47,8 @@ import { Procedimento } from '../../models/procedimento.model';
         <div *ngIf="erro()" class="alert alert-danger text-center small border-0 py-2">{{ erro() }}</div>
 
         <!-- Tabela -->
-        <div class="table-responsive position-relative">
-          <table class="table table-hover align-middle mb-0">
+        <div class="position-relative">
+          <table class="table table-hover align-middle mb-0 d-none d-md-table">
             <thead class="table-light">
               <tr>
                 <th>Procedimento</th>
@@ -65,14 +65,24 @@ import { Procedimento } from '../../models/procedimento.model';
                 <td class="text-nowrap"><i class="bi bi-clock me-1 text-muted"></i>{{ procedimento.duracaoMinutos | duracao }}</td>
                 <td class="text-end text-nowrap fw-semibold">{{ procedimento.valor | moeda }}</td>
               </tr>
-              <tr *ngIf="!carregando() && procedimentos().length === 0">
-                <td colspan="3" class="text-center text-muted py-4">
-                  <i class="bi bi-scissors fs-4 d-block mb-1"></i>
-                  {{ termo() ? 'Nenhum procedimento encontrado para "' + termo() + '".' : 'Nenhum procedimento cadastrado ainda.' }}
-                </td>
-              </tr>
             </tbody>
           </table>
+
+          <!-- No celular: lista, com o valor sempre inteiro -->
+          <ul class="lista-celular d-md-none">
+            <li *ngFor="let procedimento of procedimentosDaPagina(); trackBy: porId">
+              <div class="flex-grow-1 text-break">
+                <strong class="d-block">{{ procedimento.nome }}</strong>
+                <span class="text-muted">{{ procedimento.duracaoMinutos | duracao }}</span>
+                <small *ngIf="procedimento.descricao" class="text-muted descricao">{{ procedimento.descricao }}</small>
+              </div>
+              <strong class="text-nowrap">{{ procedimento.valor | moeda }}</strong>
+            </li>
+          </ul>
+          <div *ngIf="!carregando() && procedimentos().length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-scissors fs-4 d-block mb-1" aria-hidden="true"></i>
+            {{ termo() ? 'Nenhum procedimento encontrado para "' + termo() + '".' : 'Nenhum procedimento cadastrado ainda.' }}
+          </div>
           <div *ngIf="carregando()" class="loading-overlay">
             <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Carregando...</span></div>
           </div>

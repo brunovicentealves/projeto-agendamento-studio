@@ -4,6 +4,7 @@ import { FormControl } from '@angular/forms';
 import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 import { PessoaService } from '../../services/pessoa.service';
 import { Pessoa } from '../../models/pessoa.model';
+import { linkDoWhatsApp } from '../lembretes/lembretes.util';
 import { PageResponse } from '../../models/page-response.model';
 
 interface FiltroBusca {
@@ -20,12 +21,12 @@ interface FiltroBusca {
       <div class="card border-0 shadow-sm p-4">
         <!-- Cabeçalho: título à esquerda, ações à direita (mesmo padrão do cadastro) -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-          <h2 class="mb-0">Clientes</h2>
+          <h1 class="h2 mb-0 titulo-da-tela">Clientes</h1>
           <div class="d-flex gap-2">
-            <a class="btn btn-outline-primary btn-sm" routerLink="/dashboard">
+            <a class="btn btn-outline-primary btn-sm d-none d-lg-inline-block" routerLink="/dashboard">
               <i class="bi bi-arrow-left me-1"></i> Voltar ao Dashboard
             </a>
-            <a class="btn btn-primary btn-sm" routerLink="/cadastro-pessoa">
+            <a class="btn btn-primary btn-sm flex-grow-1 flex-lg-grow-0" routerLink="/cadastro-pessoa">
               <i class="bi bi-person-plus me-1"></i> Novo Cliente
             </a>
           </div>
@@ -40,7 +41,7 @@ interface FiltroBusca {
                      placeholder="Buscar por nome, e-mail, CPF, telefone ou cidade" aria-label="Buscar clientes">
             </div>
           </div>
-          <div class="col-12 col-md-4 col-lg-3">
+          <div class="col-md-4 col-lg-3 d-none d-md-block">
             <div class="input-group">
               <span class="input-group-text bg-light border-0 small">Por página</span>
               <select class="form-select bg-light border-0 shadow-none"
@@ -54,13 +55,13 @@ interface FiltroBusca {
         <div *ngIf="erro()" class="alert alert-danger text-center small border-0 py-2">{{ erro() }}</div>
 
         <!-- Tabela -->
-        <div class="table-responsive position-relative">
-          <table class="table table-hover align-middle mb-0">
+        <div class="position-relative">
+          <table class="table table-hover align-middle mb-0 d-none d-md-table">
             <thead class="table-light">
               <tr>
                 <th>Nome</th>
                 <th>CPF</th>
-                <th class="d-none d-md-table-cell">E-mail</th>
+                <th>E-mail</th>
                 <th class="d-none d-lg-table-cell">Telefone</th>
                 <th class="d-none d-lg-table-cell">Cidade/UF</th>
               </tr>
@@ -69,21 +70,37 @@ interface FiltroBusca {
               <tr *ngFor="let cliente of pagina()?.conteudo; trackBy: porId">
                 <td>
                   <div class="fw-semibold">{{ cliente.nome }}</div>
-                  <small class="text-muted d-md-none">{{ cliente.email }}</small>
                 </td>
                 <td class="text-nowrap">{{ cliente.cpf }}</td>
-                <td class="d-none d-md-table-cell">{{ cliente.email }}</td>
+                <td>{{ cliente.email }}</td>
                 <td class="d-none d-lg-table-cell text-nowrap">{{ cliente.telefone }}</td>
                 <td class="d-none d-lg-table-cell">{{ cliente.endereco?.cidade }}/{{ cliente.endereco?.estado }}</td>
               </tr>
-              <tr *ngIf="!carregando() && pagina()?.conteudo?.length === 0">
-                <td colspan="5" class="text-center text-muted py-4">
-                  <i class="bi bi-people fs-4 d-block mb-1"></i>
-                  {{ filtro().termo ? 'Nenhum cliente encontrado para "' + filtro().termo + '".' : 'Nenhum cliente cadastrado ainda.' }}
-                </td>
-              </tr>
             </tbody>
           </table>
+
+          <!-- No celular: lista, com ligar e WhatsApp à mão -->
+          <ul class="lista-celular d-md-none">
+            <li *ngFor="let cliente of pagina()?.conteudo; trackBy: porId">
+              <div class="flex-grow-1 text-break">
+                <strong class="d-block">{{ cliente.nome }}</strong>
+                <span class="text-muted">{{ cliente.telefone }}</span>
+              </div>
+              <ng-container *ngIf="linkDoWhatsApp(cliente.telefone) as whatsapp">
+                <a class="botao-icone" [href]="'tel:' + cliente.telefone" [attr.aria-label]="'Ligar para ' + cliente.nome">
+                  <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                </a>
+                <a class="botao-icone botao-icone-whatsapp" [href]="whatsapp" target="_blank" rel="noopener noreferrer"
+                   [attr.aria-label]="'WhatsApp de ' + cliente.nome">
+                  <i class="bi bi-whatsapp" aria-hidden="true"></i>
+                </a>
+              </ng-container>
+            </li>
+          </ul>
+          <div *ngIf="!carregando() && pagina()?.conteudo?.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-people fs-4 d-block mb-1" aria-hidden="true"></i>
+            {{ filtro().termo ? 'Nenhum cliente encontrado para "' + filtro().termo + '".' : 'Nenhum cliente cadastrado ainda.' }}
+          </div>
           <div *ngIf="carregando()" class="loading-overlay">
             <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Carregando...</span></div>
           </div>
@@ -128,12 +145,12 @@ interface FiltroBusca {
     }
 
     .page-link {
-      color: #7c3aed;
+      color: var(--marca);
     }
 
     .page-item.active .page-link {
-      background-color: #8b5cf6;
-      border-color: #8b5cf6;
+      background-color: var(--marca);
+      border-color: var(--marca);
       color: #fff;
     }
   `]
@@ -144,6 +161,7 @@ export class ClientesListaComponent implements OnInit {
 
   private static readonly MAX_BOTOES_PAGINA = 5;
 
+  readonly linkDoWhatsApp = linkDoWhatsApp;
   readonly opcoesTamanho = [5, 10, 20, 50];
   readonly busca = new FormControl('', { nonNullable: true });
 

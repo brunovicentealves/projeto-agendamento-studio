@@ -6,6 +6,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { CalendarioComponent } from './calendario.component';
 import { AgendamentoService } from '../../services/agendamento.service';
 import { Agendamento } from '../../models/agendamento.model';
+import { TelaService } from '../../shared/tela.service';
 import { DuracaoPipe, MoedaPipe } from '../../shared/formatadores.pipes';
 
 describe('CalendarioComponent', () => {
@@ -13,6 +14,7 @@ describe('CalendarioComponent', () => {
   let component: CalendarioComponent;
   let service: jasmine.SpyObj<AgendamentoService>;
   let queryParams: Record<string, string>;
+  let celular: boolean;
 
   const agendamento = (id: string, data: string, inicio: string, fim: string): Agendamento => ({
     id, clienteId: 'c1', clienteNome: `Cliente ${id}`,
@@ -34,6 +36,7 @@ describe('CalendarioComponent', () => {
 
   beforeEach(() => {
     queryParams = { data: '2026-12-16' };
+    celular = false;
     service = jasmine.createSpyObj<AgendamentoService>('AgendamentoService', ['meusAgendamentos', 'agendar', 'cancelar']);
     service.meusAgendamentos.and.returnValue(of([
       agendamento('a', '2026-12-16', '14:00', '14:45'),
@@ -44,6 +47,7 @@ describe('CalendarioComponent', () => {
       declarations: [CalendarioComponent, MoedaPipe, DuracaoPipe],
       providers: [
         { provide: AgendamentoService, useValue: service },
+        { provide: TelaService, useValue: { celular: () => celular } },
         { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryParams) } }) }
       ],
       schemas: [NO_ERRORS_SCHEMA]
@@ -99,7 +103,7 @@ describe('CalendarioComponent', () => {
     expect(celula.querySelectorAll('.agenda-item').length).toBe(3);
     expect(celula.textContent).toContain('+2 mais');
 
-    component.abrirSemana('2026-12-16');
+    component.abrirDia('2026-12-16');
     expect(component.visao()).toBe('semana');
     expect(service.meusAgendamentos).toHaveBeenCalledWith('2026-12-14', '2026-12-20');
   });
@@ -163,6 +167,56 @@ describe('CalendarioComponent', () => {
     const blocos = Array.from(elemento().querySelectorAll<HTMLElement>('[data-dia="2026-12-16"] .agenda-bloco'));
     expect(blocos.map(b => b.style.width)).toEqual(['50%', '50%']);
     expect(blocos.map(b => b.style.left)).toEqual(['0%', '50%']);
+  });
+
+  describe('no celular', () => {
+    beforeEach(() => {
+      jasmine.clock().install().mockDate(new Date(2026, 11, 16, 9, 12));
+      celular = true;
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    const linhas = (): (string | undefined)[] => Array.from(elemento().querySelectorAll('.agenda-lista li'))
+      .map(li => li.textContent?.replace(/\s+/g, ' ').trim());
+
+    it('abre no dia, com a semana na faixa de cima e os horários livres de agora em diante', () => {
+      iniciar();
+
+      expect(component.visao()).toBe('dia');
+      expect(service.meusAgendamentos).toHaveBeenCalledOnceWith('2026-12-14', '2026-12-20');
+      expect(elemento().querySelector('#titulo-periodo')?.textContent).toBe('Hoje, Qua, 16 de dezembro de 2026');
+      expect(elemento().querySelectorAll('.agenda-faixa-dia').length).toBe(7);
+      expect(linhas()).toEqual([
+        '09:15 Livre até 14:00 , agendar neste horário',
+        '14:00Cliente a Corte, até 14:45',
+        '14:45 Livre até 20:00 , agendar neste horário'
+      ]);
+    });
+
+    it('trocar de dia pela faixa não busca de novo na API', () => {
+      iniciar();
+      elemento().querySelector<HTMLButtonElement>('.agenda-faixa [data-dia="2026-12-17"]')!.click();
+
+      expect(linhas()[1]).toBe('10:00Cliente b Corte, até 10:45');
+      expect(service.meusAgendamentos).toHaveBeenCalledTimes(1);
+    });
+
+    it('dia que já passou não oferece horário livre', () => {
+      queryParams = { data: '2026-12-15' };
+      iniciar();
+
+      expect(linhas()).toEqual([]);
+      expect(elemento().textContent).toContain('Nenhum agendamento seu neste dia.');
+    });
+
+    it('no mês, tocar no dia abre a lista dele', () => {
+      iniciar();
+      component.mudarVisao('mes');
+      elemento().querySelector<HTMLButtonElement>('[data-dia="2026-12-17"] .agenda-numero')!.click();
+
+      expect(component.visao()).toBe('dia');
+      expect(component.referencia()).toBe('2026-12-17');
+    });
   });
 
   describe('cancelamento', () => {

@@ -1,12 +1,12 @@
 import { Agendamento } from '../../models/agendamento.model';
-import { HORARIO_ABERTURA, HORARIO_FECHAMENTO, dataIso, emMinutos } from '../cadastro-agendamento/agendamento.validators';
+import { HORARIO_ABERTURA, HORARIO_FECHAMENTO, dataIso, deMinutos, emMinutos } from '../cadastro-agendamento/agendamento.validators';
 
 /**
  * Cálculos do calendário, sem Angular: período visível, navegação e posição dos blocos na grade.
  * A semana começa na segunda-feira. Datas são sempre "AAAA-MM-DD" no fuso local.
  */
 
-export type Visao = 'semana' | 'mes';
+export type Visao = 'dia' | 'semana' | 'mes';
 
 export interface Periodo {
   /** primeiro dia visível (AAAA-MM-DD) */
@@ -59,10 +59,10 @@ function diasEntre(inicio: string, fim: string): string[] {
 
 /**
  * Dias que aparecem na tela.
- * Semana: segunda a domingo. Mês: semanas inteiras que cobrem o mês (35 ou 42 dias, dentro do limite de 62 da API).
+ * Dia e semana: segunda a domingo (na visão de dia, a semana é a faixa de cima). Mês: semanas inteiras que cobrem o mês (35 ou 42 dias, dentro do limite de 62 da API).
  */
 export function periodoVisivel(referencia: string, visao: Visao): Periodo {
-  if (visao === 'semana') {
+  if (visao !== 'mes') {
     const inicio = inicioDaSemana(referencia);
     const fim = somarDias(inicio, 6);
     return { inicio, fim, dias: diasEntre(inicio, fim) };
@@ -75,10 +75,10 @@ export function periodoVisivel(referencia: string, visao: Visao): Periodo {
   return { inicio, fim, dias: diasEntre(inicio, fim) };
 }
 
-/** Anterior (-1) ou próximo (+1): uma semana ou um mês. No mês, a referência vai para o dia 1 (evita 31/01 -> 03/03). */
+/** Anterior (-1) ou próximo (+1): um dia, uma semana ou um mês. No mês, a referência vai para o dia 1 (evita 31/01 -> 03/03). */
 export function navegar(referencia: string, visao: Visao, passo: number): string {
-  if (visao === 'semana') {
-    return somarDias(referencia, 7 * passo);
+  if (visao !== 'mes') {
+    return somarDias(referencia, visao === 'dia' ? passo : 7 * passo);
   }
   const data = lerData(referencia);
   return dataIso(new Date(data.getFullYear(), data.getMonth() + passo, 1));
@@ -155,4 +155,48 @@ export function horasDoDia(): string[] {
     horas.push(`${String(Math.floor(minuto / 60)).padStart(2, '0')}:00`);
   }
   return horas;
+}
+
+/** Linha da visão de dia: um agendamento ou um intervalo livre entre eles. */
+export interface ItemDoDia {
+  /** HH:mm */
+  inicio: string;
+  /** HH:mm */
+  fim: string;
+  /** null = horário livre */
+  agendamento: Agendamento | null;
+}
+
+/** Intervalos menores que isto não aparecem como livres. */
+const MINIMO_LIVRE = 15;
+
+/**
+ * Agendamentos do dia com os intervalos livres entre eles, dentro do horário de funcionamento.
+ * Cancelado aparece na lista, mas não ocupa o horário. Só conta como livre o que vem depois de `livreDesde`.
+ */
+export function linhaDoDia(agendamentos: Agendamento[], livreDesde: string): ItemDoDia[] {
+  const itens: ItemDoDia[] = agendamentos.map(agendamento =>
+    ({ inicio: agendamento.horarioInicio, fim: agendamento.horarioFim, agendamento }));
+
+  let livre = Math.max(ABERTURA, emMinutos(livreDesde));
+  const fecharLivre = (ate: number) => {
+    if (ate - livre >= MINIMO_LIVRE) {
+      itens.push({ inicio: deMinutos(livre), fim: deMinutos(ate), agendamento: null });
+    }
+  };
+  agendamentos
+    .filter(agendamento => agendamento.status !== 'CANCELADO')
+    .sort((a, b) => a.horarioInicio.localeCompare(b.horarioInicio))
+    .forEach(({ horarioInicio, horarioFim }) => {
+      fecharLivre(emMinutos(horarioInicio));
+      livre = Math.max(livre, emMinutos(horarioFim));
+    });
+  fecharLivre(FECHAMENTO);
+
+  return itens.sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+
+/** Próximo horário de 5 em 5 minutos (o passo do campo de horário): 10:21 -> "10:25". */
+export function proximoHorario(agora: Date): string {
+  return deMinutos(Math.ceil((agora.getHours() * 60 + agora.getMinutes()) / 5) * 5);
 }

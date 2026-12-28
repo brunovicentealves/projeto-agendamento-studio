@@ -5,7 +5,7 @@ import { AgendamentoService } from './agendamento.service';
 import { Agendamento, AgendamentoRequest } from '../models/agendamento.model';
 
 describe('AgendamentoService', () => {
-  const API = 'http://localhost:8082/api/agendamentos';
+  const API = '/api/agendamentos';
 
   let service: AgendamentoService;
   let http: HttpTestingController;

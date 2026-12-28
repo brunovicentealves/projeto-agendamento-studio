@@ -34,12 +34,12 @@ import { Component, computed, input, output } from '@angular/core';
   `,
   styles: [`
     .page-link {
-      color: #7c3aed;
+      color: var(--marca);
     }
 
     .page-item.active .page-link {
-      background-color: #8b5cf6;
-      border-color: #8b5cf6;
+      background-color: var(--marca);
+      border-color: var(--marca);
       color: #fff;
     }
   `]

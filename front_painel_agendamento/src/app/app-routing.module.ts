@@ -13,23 +13,27 @@ import { LembretesComponent } from './components/lembretes/lembretes.component';
 import { PainelLayoutComponent } from './components/shared/painel-layout/painel-layout.component';
 import { authGuard } from './guards/auth.guard';
 
+/**
+ * `title` é o nome na aba do navegador e na barra de cima do celular. Em `data`, para o celular:
+ * `voltar` (rota da seta) e `semAbas` (a tela tem botão próprio embaixo, no lugar da navegação).
+ */
 const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
-  { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
+  { path: 'login', component: LoginComponent, title: 'Entrar' },
+  { path: 'register', component: RegisterComponent, title: 'Criar conta' },
   {
     path: '',
     component: PainelLayoutComponent,
     canActivateChild: [authGuard],
     children: [
-      { path: 'dashboard', component: DashboardComponent },
-      { path: 'clientes', component: ClientesListaComponent },
-      { path: 'cadastro-pessoa', component: CadastroPessoaComponent },
-      { path: 'procedimentos', component: ProcedimentosListaComponent },
-      { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent },
-      { path: 'agendamentos/novo', component: CadastroAgendamentoComponent },
-      { path: 'agendamentos/calendario', component: CalendarioComponent },
-      { path: 'agendamentos/lembretes', component: LembretesComponent }
+      { path: 'dashboard', component: DashboardComponent, title: 'Dashboard' },
+      { path: 'clientes', component: ClientesListaComponent, title: 'Clientes' },
+      { path: 'cadastro-pessoa', component: CadastroPessoaComponent, title: 'Novo cliente', data: { voltar: '/clientes' } },
+      { path: 'procedimentos', component: ProcedimentosListaComponent, title: 'Procedimentos' },
+      { path: 'cadastro-procedimento', component: CadastroProcedimentoComponent, title: 'Novo procedimento', data: { voltar: '/procedimentos' } },
+      { path: 'agendamentos/novo', component: CadastroAgendamentoComponent, title: 'Novo agendamento', data: { voltar: '/agendamentos/calendario', semAbas: true } },
+      { path: 'agendamentos/calendario', component: CalendarioComponent, title: 'Minha agenda' },
+      { path: 'agendamentos/lembretes', component: LembretesComponent, title: 'Lembretes de amanhã' }
     ]
   },
   { path: '**', redirectTo: 'login' }

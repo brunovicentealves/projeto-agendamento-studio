@@ -2,6 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CadastroAgendamentoComponent } from './cadastro-agendamento.component';
 import { dataIso } from './agendamento.validators';
@@ -18,6 +19,8 @@ describe('CadastroAgendamentoComponent', () => {
   let agendamentoService: jasmine.SpyObj<AgendamentoService>;
   let pessoaService: jasmine.SpyObj<PessoaService>;
   let procedimentoService: jasmine.SpyObj<ProcedimentoService>;
+
+  let queryParams: Record<string, string>;
 
   const amanha = dataIso(new Date(Date.now() + 24 * 60 * 60 * 1000));
   const procedimentos: Procedimento[] = [
@@ -50,6 +53,7 @@ describe('CadastroAgendamentoComponent', () => {
   }
 
   beforeEach(() => {
+    queryParams = {};
     agendamentoService = jasmine.createSpyObj<AgendamentoService>('AgendamentoService', ['agendar', 'meusAgendamentos']);
     pessoaService = jasmine.createSpyObj<PessoaService>('PessoaService', ['listarPessoas']);
     procedimentoService = jasmine.createSpyObj<ProcedimentoService>('ProcedimentoService', ['listar']);
@@ -60,6 +64,7 @@ describe('CadastroAgendamentoComponent', () => {
       declarations: [CadastroAgendamentoComponent, MoedaPipe, DuracaoPipe],
       imports: [ReactiveFormsModule],
       providers: [
+        { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryParams) } }) },
         { provide: AgendamentoService, useValue: agendamentoService },
         { provide: PessoaService, useValue: pessoaService },
         { provide: ProcedimentoService, useValue: procedimentoService }
@@ -77,6 +82,29 @@ describe('CadastroAgendamentoComponent', () => {
     const opcoes = fixture.nativeElement.querySelectorAll('#cliente option');
     expect(opcoes.length).toBe(2); // "Selecione" + Maria
     expect(fixture.nativeElement.querySelectorAll('input[type=checkbox]').length).toBe(3);
+  });
+
+  it('vindo de um horário livre da agenda, já abre com a data e o horário', () => {
+    queryParams = { data: amanha, horario: '10:45' };
+    iniciar();
+
+    expect(component.form.getRawValue()).toEqual({ clienteId: '', data: amanha, horario: '10:45', procedimentoIds: [] });
+  });
+
+  it('o rodapé do celular mostra o total e o horário conforme a escolha', () => {
+    iniciar();
+    const rodape = (): string => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('#total-celular').textContent;
+    };
+    expect(rodape()).toContain('Escolha os procedimentos');
+
+    component.alternarProcedimento('p1');
+    expect(rodape()).toContain('80,00');
+    expect(rodape()).toContain('45min');
+
+    component.form.patchValue({ horario: '14:00' });
+    expect(rodape()).toContain('14:00 às 14:45');
   });
 
   it('mostra erro com opção de tentar de novo se não conseguir carregar', () => {

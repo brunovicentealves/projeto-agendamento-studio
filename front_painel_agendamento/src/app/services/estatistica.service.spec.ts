@@ -5,7 +5,7 @@ import { EstatisticaService } from './estatistica.service';
 import { EstatisticaMensal } from '../models/estatistica.model';
 
 describe('EstatisticaService', () => {
-  const API = 'http://localhost:8082/api/agendamentos/estatisticas';
+  const API = '/api/agendamentos/estatisticas';
 
   let service: EstatisticaService;
   let http: HttpTestingController;
